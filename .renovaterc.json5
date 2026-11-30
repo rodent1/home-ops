@@ -78,6 +78,17 @@
       minimumGroupSize: 2,
     },
     {
+      description: "Cloudnative-pg Postgres Group",
+      groupName: "cnpg-postgres",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/cloudnative-pg/postgresql"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 2,
+    },
+
+    {
       description: "Flux Operator Group",
       groupName: "flux-operator",
       matchDatasources: ["docker"],
