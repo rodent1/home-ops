@@ -74,6 +74,7 @@ spec:
               SILO_NET_TCP_CONGESTION: "off"
               SILO_NET_TCP_SEND_BUFFER: "off"
               SILO_HW_DEVICE: /dev/dri/renderD128
+              SILO_SKIP_BACKUP_BEFORE_MIGRATE: true
             probes:
               liveness: &probe
                 enabled: true
