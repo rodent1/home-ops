@@ -51,7 +51,7 @@ spec:
               # skips s6 /init and the bundled Postgres/Redis/Meilisearch, which
               # is the documented way to run Silo as non-root.
               repository: ghcr.io/silo-server/silo-server
-              tag: build-3313@sha256:749014be1494e127eab2f4d76291cadc744257f53e9f1c4b674c002c23b0749a
+              tag: build-3327@sha256:57860a9975b359950a77dc7075bfb72370a9d937f3bc5455b98894e35dfa36d2
             command: ["silo"]
             env:
               TZ: Europe/Oslo
