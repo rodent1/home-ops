@@ -12,7 +12,6 @@ resources:
   - ./audiobookshelf/ks.yaml
   - ./autobrr/ks.yaml
   - ./cleanrr/ks.yaml
-  # - ./jellyfin/ks.yaml
   - ./seerr/ks.yaml
   - ./silo/ks.yaml
   - ./prowlarr/ks.yaml
@@ -22,4 +21,3 @@ resources:
   - ./readmeabook/ks.yaml
   - ./recyclarr/ks.yaml
   - ./sonarr/ks.yaml
-  - ./yubal/ks.yaml
