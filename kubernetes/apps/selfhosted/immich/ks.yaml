@@ -1,4 +1,45 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: immich-database
+spec:
+  components:
+    - ../../../../components/cnpg
+    - ../../../../components/cnpg/vchord
+  dependsOn:
+    - name: cloudnative-pg-cluster
+      namespace: database
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: immich-postgres
+      namespace: selfhosted
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      name: immich
+      namespace: selfhosted
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: status.observedGeneration == metadata.generation && status.applied
+  interval: 1h
+  path: ./kubernetes/apps/selfhosted/immich/database
+  postBuild:
+    substitute:
+      APP: immich
+      CNPG_MAJOR: "19"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: selfhosted
+---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -8,8 +49,7 @@ spec:
   components:
     - ../../../../components/zeroscaler
   dependsOn:
-    - name: cloudnative-pg-cluster
-      namespace: database
+    - name: immich-database
     - name: dragonfly-cluster
       namespace: database
     - name: rook-ceph-cluster
