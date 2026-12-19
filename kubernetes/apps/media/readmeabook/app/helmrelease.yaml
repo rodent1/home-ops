@@ -14,26 +14,25 @@ spec:
       readmeabook:
         annotations:
           reloader.stakater.com/auto: "true"
-        initContainers:
-          01-init-db:
-            image:
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 19
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
         containers:
           app:
             image:
               repository: ghcr.io/kikootwo/readmeabook
               tag: 1.4.0@sha256:0a25c054677cd3c72961ccec4aa3b030387ebea99c32b439ca9739c2780f5409
             env:
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: readmeabook-postgres-app
+                    key: uri
               PUID: 1000
               PGID: 1000
               PUBLIC_URL: https://readmeabook.rodent.cc
               REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379
               TZ: Europe/Oslo
-            envFrom: *envFrom
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
             probes:
               liveness:
                 enabled: true
