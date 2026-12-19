@@ -13,6 +13,17 @@ spec:
     apiKey:
       existingSecret: recyclarr-secret
       existingSecretKey: RECYCLARR_API_KEY
+    auth:
+      oidc:
+        issuer: https://id.rodent.cc
+        clientId:
+          existingSecret: recyclarr-secret
+          existingSecretKey: OIDC_CLIENT_ID
+        clientSecret:
+          existingSecret: recyclarr-secret
+          existingSecretKey: OIDC_CLIENT_SECRET
+        redirectUrl: https://recyclarr.rodent.cc/api/v1/auth/oidc/callback
+        autoRedirect: true
     configs:
       existingConfigMap: recyclarr-configmap
     envFrom:
@@ -23,6 +34,13 @@ spec:
         storageClass: ceph-block
     deploymentAnnotations:
       secret.reloader.stakater.com/auto: "true"
+    httpRoute:
+      enabled: true
+      hostnames:
+        - recyclarr.rodent.cc
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
     serviceMonitor:
       enabled: true
     resources:
