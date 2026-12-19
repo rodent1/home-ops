@@ -14,36 +14,6 @@ spec:
       silo:
         annotations:
           reloader.stakater.com/auto: "true"
-        initContainers:
-          01-init-db:
-            image: &pgInitImage
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 19
-            envFrom:
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
-          # Silo's migrations create vector, pg_trgm and citext. pgvector is not
-          # a trusted extension, so the superuser creates them up front and the
-          # migrations' CREATE EXTENSION IF NOT EXISTS becomes a no-op.
-          02-init-extensions:
-            image: *pgInitImage
-            command:
-              - psql
-              - --set=ON_ERROR_STOP=1
-              - --command=CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS citext;
-            env:
-              PGDATABASE: silo
-              PGUSER: postgres
-              PGHOST:
-                valueFrom:
-                  secretKeyRef:
-                    name: silo-secret
-                    key: INIT_POSTGRES_HOST
-              PGPASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: silo-secret
-                    key: INIT_POSTGRES_SUPER_PASS
         containers:
           app:
             image:
@@ -66,8 +36,8 @@ spec:
               DATABASE_URL:
                 valueFrom:
                   secretKeyRef:
-                    name: silo-secret
-                    key: DATABASE_URL
+                    name: silo-postgres-app
+                    key: uri
               REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379
               POSTGRES_TUNE: "off"
               SILO_PLUGIN_CACHE_DIR: /var/lib/silo/plugins

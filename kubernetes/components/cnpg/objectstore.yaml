@@ -19,7 +19,6 @@ spec:
       compression: bzip2
     wal:
       compression: bzip2
-      maxParallel: 4
   instanceSidecarConfiguration:
     resources:
       requests:
