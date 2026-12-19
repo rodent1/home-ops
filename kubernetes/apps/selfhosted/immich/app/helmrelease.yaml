@@ -15,7 +15,7 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         type: deployment
-        strategy: RollingUpdate
+        strategy: Recreate
         replicas: 1
         initContainers:
           01-init-db:
@@ -31,9 +31,27 @@ spec:
               repository: ghcr.io/immich-app/immich-server
               tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
             envFrom: *envFrom
-            env: &env
+            env:
               REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
               TZ: Europe/Oslo
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &serverPing
+                    path: /api/server/ping
+                    port: &port 2283
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *serverPing
+                  periodSeconds: 10
+                  timeoutSeconds: 5
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -45,10 +63,7 @@ spec:
               limits:
                 memory: 3Gi
       machine-learning:
-        pod:
-          resourceClaims:
-            - name: gpu
-              resourceClaimTemplateName: immich
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -56,8 +71,26 @@ spec:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
               tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
-            envFrom: *envFrom
-            env: *env
+            env:
+              TZ: Europe/Oslo
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &mlPing
+                    path: /ping
+                    port: &mlPort 3003
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *mlPing
+                  periodSeconds: 10
+                  timeoutSeconds: 5
             resources:
               requests:
                 cpu: 100m
@@ -77,14 +110,14 @@ spec:
         ports:
           http:
             primary: true
-            port: &port 2283
+            port: *port
           metrics:
             port: 8081
       machine-learning:
         controller: machine-learning
         ports:
           http:
-            port: 3003
+            port: *mlPort
     route:
       app:
         hostnames:
@@ -102,11 +135,23 @@ spec:
         type: nfs
         server: tank.internal
         path: /mnt/tank/Photos
-        globalMounts:
-          - path: /usr/src/app/upload
-            subPath: Immich
-      tmp:
+        advancedMounts:
+          immich:
+            app:
+              - path: /usr/src/app/upload
+                subPath: Immich
+      server-cache:
         type: emptyDir
+        advancedMounts:
+          immich:
+            app:
+              - path: /cache
+      ml-cache:
+        type: persistentVolumeClaim
+        suffix: ml-cache
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 10Gi
         advancedMounts:
           machine-learning:
             app:
