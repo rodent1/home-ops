@@ -14,14 +14,6 @@ spec:
       anchor:
         annotations:
           reloader.stakater.com/auto: "true"
-        initContainers:
-          01-init-db:
-            image:
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 19
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
         containers:
           app:
             image:
@@ -34,8 +26,35 @@ spec:
               OIDC_ENABLED: true
               OIDC_PROVIDER_NAME: Pocket ID
               OIDC_ISSUER_URL: https://id.rodent.cc
+              PG_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: &pgSecret anchor-postgres-app
+                    key: host
+              PG_PORT:
+                valueFrom:
+                  secretKeyRef:
+                    name: *pgSecret
+                    key: port
+              PG_DATABASE:
+                valueFrom:
+                  secretKeyRef:
+                    name: *pgSecret
+                    key: dbname
+              PG_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: *pgSecret
+                    key: username
+              PG_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: *pgSecret
+                    key: password
               TZ: Europe/Oslo
-            envFrom: *envFrom
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
             probes:
               liveness:
                 enabled: true
