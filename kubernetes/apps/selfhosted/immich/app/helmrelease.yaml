@@ -17,21 +17,20 @@ spec:
         type: deployment
         strategy: Recreate
         replicas: 1
-        initContainers:
-          01-init-db:
-            image:
-              repository: ghcr.io/home-operations/postgres-init
-              tag: 19
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
         containers:
           app:
             image:
               repository: ghcr.io/immich-app/immich-server
               tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
-            envFrom: *envFrom
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
             env:
+              DB_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-postgres-app
+                    key: uri
               REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
               TZ: Europe/Oslo
             probes:
