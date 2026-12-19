@@ -6,6 +6,7 @@ metadata:
   name: anchor
 spec:
   components:
+    - ../../../../components/cnpg
     - ../../../../components/kopiur
   dependsOn:
     - name: cloudnative-pg-cluster
@@ -15,6 +16,7 @@ spec:
   postBuild:
     substitute:
       APP: anchor
+      CNPG_MAJOR: "19"
   prune: true
   sourceRef:
     kind: GitRepository
