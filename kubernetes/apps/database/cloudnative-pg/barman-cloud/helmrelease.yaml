@@ -10,6 +10,7 @@ spec:
     kind: OCIRepository
     name: plugin-barman-cloud
   values:
+    replicaCount: 2
     crds:
       create: true
     rbac:
