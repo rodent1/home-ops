@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ${APP}-postgres
+spec:
+  instances: 2
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql
+    major: ${CNPG_MAJOR}
+  # For existing data, configure import or recovery before the first reconcile.
+  bootstrap:
+    initdb:
+      database: ${APP}
+      owner: ${APP}
+  storage:
+    size: ${CNPG_CAPACITY:=5Gi}
+    storageClass: openebs-hostpath
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+  primaryUpdateMethod: switchover
+  affinity:
+    podAntiAffinityType: required
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: ${APP}-postgres
+        # pg_upgrade changes the system identifier, so each major needs its own archive.
+        serverName: pg${CNPG_MAJOR}
