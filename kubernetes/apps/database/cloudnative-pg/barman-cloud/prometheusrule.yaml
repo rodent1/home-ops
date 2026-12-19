@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: plugin-barman-cloud-rules
+spec:
+  groups:
+    - name: plugin-barman-cloud.rules
+      rules:
+        - alert: PostgresWALArchivingFailing
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.namespace }}/{{ $labels.pod }} has been failing to archive WAL for 15 minutes
+          labels:
+            severity: critical
+
+        - alert: PostgresBackupTooOld
+          # Each PodMonitor job identifies one cluster. A fresh backup on either instance is enough.
+          expr: |-
+            max by (namespace, job) (cnpg_collector_up)
+            unless on (namespace, job)
+            (time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp <= 36 * 3600)
+          for: 1h
+          annotations:
+            summary: >-
+              {{ $labels.job }} has no base backup from the last 36 hours
+          labels:
+            severity: critical
