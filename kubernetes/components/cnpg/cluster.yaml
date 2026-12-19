@@ -4,6 +4,8 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: ${APP}-postgres
+  annotations:
+    cnpg.io/skipEmptyWalArchiveCheck: enabled
 spec:
   instances: 2
   imageCatalogRef:
@@ -11,14 +13,6 @@ spec:
     kind: ClusterImageCatalog
     name: postgresql
     major: ${CNPG_MAJOR}
-  # For existing data, configure import or recovery before the first reconcile.
-  bootstrap:
-    initdb:
-      database: ${APP}
-      owner: ${APP}
-  storage:
-    size: ${CNPG_CAPACITY:=5Gi}
-    storageClass: openebs-hostpath
   postgresql:
     synchronous:
       method: any
@@ -27,16 +21,31 @@ spec:
   primaryUpdateMethod: switchover
   affinity:
     podAntiAffinityType: required
+  storage:
+    size: ${CNPG_CAPACITY:=5Gi}
+    storageClass: openebs-hostpath
   resources:
     requests:
       cpu: 100m
       memory: 512Mi
     limits:
       memory: 2Gi
+  resourcesUpdateStrategy: inPlace
+  bootstrap:
+    recovery:
+      source: ${APP}-postgres-backup
+      database: ${APP}
+  # pg_upgrade restarts the timeline at 1, so each major archives to its own folder.
+  externalClusters:
+    - name: ${APP}-postgres-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: ${APP}-postgres
+          serverName: pg${CNPG_MAJOR}
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: ${APP}-postgres
-        # pg_upgrade changes the system identifier, so each major needs its own archive.
         serverName: pg${CNPG_MAJOR}
