@@ -5,9 +5,13 @@ kind: HelmRelease
 metadata:
   name: actual
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: actual
+    spec:
+      interval: 15m
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
   interval: 1h
   values:
     controllers:

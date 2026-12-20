@@ -5,9 +5,13 @@ kind: HelmRelease
 metadata:
   name: recyclarr
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: recyclarr
+    spec:
+      interval: 15m
+      url: oci://ghcr.io/recyclarr/charts/recyclarr
+      ref:
+        tag: 9.2.0
   interval: 1h
   values:
     apiKey:
