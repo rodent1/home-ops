@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-network
+spec:
+  groups:
+    - name: node.network
+      rules:
+        - alert: NetworkReceiveErrors
+          expr: increase(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              {{ $labels.device }} on {{ $labels.instance }} reported {{ $value | humanize }} receive errors in the last hour
+        - alert: NetworkLinkFlap
+          # Ignore link negotiation during the first hour after a reboot.
+          expr: |-
+            increase(node_network_carrier_changes_total{job="node-exporter",device=~"en[op].+"}[15m]) > 0
+            and on (instance) time() - node_boot_time_seconds{job="node-exporter"} > 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              {{ $labels.device }} on {{ $labels.instance }} lost or regained its link in the last 15 minutes
