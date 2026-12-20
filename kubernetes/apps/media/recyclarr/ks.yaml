@@ -14,8 +14,7 @@ spec:
       APP: recyclarr
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: recyclarr
   targetNamespace: media
   wait: false

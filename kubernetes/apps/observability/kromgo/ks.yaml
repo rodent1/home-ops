@@ -9,8 +9,7 @@ spec:
   path: ./kubernetes/apps/observability/kromgo/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: kromgo
   targetNamespace: observability
   wait: false

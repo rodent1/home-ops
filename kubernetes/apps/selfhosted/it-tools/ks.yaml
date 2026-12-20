@@ -9,8 +9,7 @@ spec:
   path: ./kubernetes/apps/selfhosted/it-tools/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: it-tools
   targetNamespace: selfhosted
   wait: false
