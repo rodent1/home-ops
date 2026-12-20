@@ -18,5 +18,6 @@ spec:
         values:
           - helm-controller
           - source-controller
+          - source-watcher
           - kustomize-controller
           - notification-controller
