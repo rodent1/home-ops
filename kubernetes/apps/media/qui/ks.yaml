@@ -15,8 +15,7 @@ spec:
       APP: qui
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: qui
   targetNamespace: media
   wait: false

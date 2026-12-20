@@ -9,6 +9,8 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./artifactgenerator.yaml
+  # Keep the operator and instance on Git so they can repair source-watcher.
   - ./flux-instance/ks.yaml
   - ./flux-operator/ks.yaml
   - ./konflate/ks.yaml

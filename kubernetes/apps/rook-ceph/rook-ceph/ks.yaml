@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/rook-ceph/rook-ceph/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: rook-ceph
   targetNamespace: rook-ceph
   wait: true
 ---
@@ -42,7 +41,6 @@ spec:
   path: ./kubernetes/apps/rook-ceph/rook-ceph/cluster
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: rook-ceph
   targetNamespace: rook-ceph

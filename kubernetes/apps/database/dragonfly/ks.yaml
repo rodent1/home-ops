@@ -14,9 +14,8 @@ spec:
   path: ./kubernetes/apps/database/dragonfly/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dragonfly
   targetNamespace: database
   wait: false
 ---
@@ -36,8 +35,7 @@ spec:
   path: ./kubernetes/apps/database/dragonfly/cluster
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: dragonfly
   targetNamespace: database
   wait: true

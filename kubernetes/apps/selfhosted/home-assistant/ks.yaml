@@ -14,8 +14,7 @@ spec:
       APP: home-assistant
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: home-assistant
   targetNamespace: selfhosted
   wait: false

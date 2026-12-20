@@ -27,9 +27,8 @@ spec:
       CNPG_MAJOR: "19"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: readmeabook
   targetNamespace: media
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -52,8 +51,7 @@ spec:
       APP: readmeabook
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: readmeabook
   targetNamespace: media
   wait: false

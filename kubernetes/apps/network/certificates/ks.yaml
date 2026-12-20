@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/network/certificates/import
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: certificates
   targetNamespace: network
   wait: true
 ---
@@ -27,8 +26,7 @@ spec:
   path: ./kubernetes/apps/network/certificates/export
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: certificates
   targetNamespace: network
   wait: false
