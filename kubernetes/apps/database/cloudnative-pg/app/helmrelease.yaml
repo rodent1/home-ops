@@ -5,9 +5,13 @@ kind: HelmRelease
 metadata:
   name: cloudnative-pg
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: cloudnative-pg
+    spec:
+      interval: 15m
+      url: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
+      ref:
+        tag: 0.30.0
   interval: 1h
   values:
     replicaCount: 2

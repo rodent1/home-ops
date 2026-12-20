@@ -6,4 +6,3 @@ resources:
   # App
   - ./externalsecret.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml

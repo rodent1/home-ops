@@ -166,11 +166,10 @@
     },
     // Commit message rules
     {
-      // The flux manager also extracts HelmRelease values images, so the file
-      // name is the only signal that a docker dep is a chart
       description: "Title OCI chart updates as charts instead of images",
       matchDatasources: ["docker"],
-      matchFileNames: ["**/ocirepository.yaml"],
+      matchManagers: ["flux"],
+      matchDepTypes: ["HelmChart"],
       semanticCommitScope: "helm",
       commitMessageTopic: "chart {{depName}}",
     },
