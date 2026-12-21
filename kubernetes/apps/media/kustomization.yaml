@@ -19,6 +19,5 @@ resources:
   - ./qbittorrent/ks.yaml
   - ./qui/ks.yaml
   - ./radarr/ks.yaml
-  - ./readmeabook/ks.yaml
   - ./recyclarr/ks.yaml
   - ./sonarr/ks.yaml
