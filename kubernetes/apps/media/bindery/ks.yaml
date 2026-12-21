@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: bindery
+spec:
+  components:
+    - ../../../../components/kopiur
+    - ../../../../components/zeroscaler
+  interval: 1h
+  path: ./kubernetes/apps/media/bindery/app
+  postBuild:
+    substitute:
+      APP: bindery
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: bindery
+  targetNamespace: media
+  wait: false
