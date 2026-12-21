@@ -5,9 +5,11 @@ kind: CiliumLoadBalancerIPPool
 metadata:
   name: pool
 spec:
-  allowFirstLastIPs: "No"
+  # Keep the API VIP and service range separate from hosts and UniFi DHCP (.50–.99).
   blocks:
-    - cidr: 10.1.1.0/24
+    - cidr: 10.1.1.30/32
+    - start: 10.1.1.100
+      stop: 10.1.1.254
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumbgpadvertisement_v2.json
 apiVersion: cilium.io/v2
