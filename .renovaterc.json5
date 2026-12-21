@@ -146,6 +146,13 @@
       minimumGroupSize: 2,
     },
     {
+      description: "Track Postgres catalog images by version tag only",
+      matchFileNames: ["kubernetes/apps/database/cloudnative-pg/catalog/clusterimagecatalog.yaml"],
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      pinDigests: false,
+    },
+    {
       description: "Each ClusterImageCatalog row is one Postgres major, so never move a row to the next major",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
