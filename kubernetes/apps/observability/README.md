@@ -34,3 +34,32 @@ Use [Hubble](https://hubble.rodent.cc) for recent flows and the Hubble
 Grafana dashboards for historical flow, drop, TCP and ICMP metrics.
 Prometheus alerts cover receive errors and link changes on physical
 interfaces, plus stalled or dropped Talos log delivery.
+
+## UniFi SNMPv3 collection
+
+Before merging, reserve the six management addresses in the
+[exporter targets](snmp-exporter/app/helmrelease.yaml). Allow UDP 161 from
+the cluster's monitoring egress addresses to those devices, including the
+gateway's LAN address. Check which source addresses reach UniFi after NAT.
+
+Create the `snmp-exporter` item in 1Password with `SNMP_USERNAME` and
+`SNMP_PASSWORD`. Enable only SNMPv3 in UniFi Network under CyberSecure →
+Traffic Logging and use the same credentials. The exporter uses UniFi's
+single password for both SHA authentication and AES privacy.
+
+After Flux reconciles, check the ExternalSecret and Deployment.
+
+```sh
+kubectl -n observability get externalsecret snmp-exporter
+kubectl -n observability rollout status deployment/snmp-exporter
+```
+
+In Prometheus, check that all six device targets are up and run
+`count by (target, instance) (ifHCInOctets{service="snmp-exporter"})`.
+Expect one result per device. Inspect missing devices for scrape errors or
+unsupported counters. The exporter's own metrics endpoint can stay healthy
+even when device polling fails.
+
+After rotating credentials, wait for the ExternalSecret to sync and run
+`kubectl -n observability rollout restart deployment/snmp-exporter` to
+reload the mounted credentials.
