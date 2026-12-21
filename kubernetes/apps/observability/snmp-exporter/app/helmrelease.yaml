@@ -36,8 +36,6 @@ spec:
       params:
         - name: udm-pro
           target: 10.1.0.1
-        - name: usw-enterprise-8-poe
-          target: 10.1.0.78
         - name: us-24-g1
           target: 10.1.0.90
         - name: us-8-60w

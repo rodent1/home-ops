@@ -37,7 +37,7 @@ interfaces, plus stalled or dropped Talos log delivery.
 
 ## UniFi SNMPv3 collection
 
-Before merging, reserve the six management addresses in the
+Before merging, reserve the five management addresses in the
 [exporter targets](snmp-exporter/app/helmrelease.yaml). Allow UDP 161 from
 the cluster's monitoring egress addresses to those devices, including the
 gateway's LAN address. Check which source addresses reach UniFi after NAT.
@@ -54,7 +54,7 @@ kubectl -n observability get externalsecret snmp-exporter
 kubectl -n observability rollout status deployment/snmp-exporter
 ```
 
-In Prometheus, check that all six device targets are up and run
+In Prometheus, check that all five device targets are up and run
 `count by (target, instance) (ifHCInOctets{service="snmp-exporter"})`.
 Expect one result per device. Inspect missing devices for scrape errors or
 unsupported counters. The exporter's own metrics endpoint can stay healthy
