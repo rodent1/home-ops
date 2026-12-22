@@ -54,10 +54,17 @@ spec:
         evaluationInterval: 30s
     alertmanager:
       enabled: true
+      route:
+        enabled: true
+        hostnames:
+          - alertmanager.rodent.cc
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
       monzoTemplate:
         enabled: false
       spec:
-        # Converted AlertmanagerConfigs must not add routes ahead of the evaluation mute.
+        # Ignore the converted blackhole configuration from the original stack.
         selectAllByDefault: false
         externalURL: https://alertmanager.rodent.cc
         image:
@@ -79,8 +86,6 @@ spec:
           group_wait: 1m
           repeat_interval: 12h
           routes:
-            # Mute all deliveries until the existing Alertmanager hands over.
-            - receiver: blackhole
             - receiver: blackhole
               matchers: ['alertname="InfoInhibitor"']
             - receiver: heartbeat

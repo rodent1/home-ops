@@ -22,14 +22,6 @@ spec:
       enabled: false
     cleanPrometheusOperatorObjectNames: true
     alertmanager:
-      route:
-        main:
-          enabled: true
-          hostnames:
-            - alertmanager.rodent.cc
-          parentRefs:
-            - name: envoy-internal
-              namespace: network
       alertmanagerSpec:
         alertmanagerConfiguration:
           name: alertmanager
