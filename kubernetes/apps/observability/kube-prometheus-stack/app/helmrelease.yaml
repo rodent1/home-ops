@@ -48,14 +48,6 @@ spec:
     kubeProxy:
       enabled: false
     prometheus:
-      route:
-        main:
-          enabled: true
-          hostnames:
-            - prometheus.rodent.cc
-          parentRefs:
-            - name: envoy-internal
-              namespace: network
       prometheusSpec:
         externalUrl: https://prometheus.rodent.cc
         podMonitorSelectorNilUsesHelmValues: false

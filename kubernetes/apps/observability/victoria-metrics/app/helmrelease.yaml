@@ -157,6 +157,13 @@ spec:
     kubeScheduler:
       enabled: false
     vmsingle:
+      route:
+        enabled: true
+        hostnames:
+          - prometheus.rodent.cc
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
       spec:
         extraArgs:
           downsampling.period: 30d:5m,180d:1h

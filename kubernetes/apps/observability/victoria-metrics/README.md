@@ -1,11 +1,12 @@
 # VictoriaMetrics evaluation
 
 VMAgent scrapes the converted monitors and probes into VMSingle. Prometheus
-continues scraping its own store, evaluating rules and serving the adapter.
+continues scraping and evaluating rules for comparison. Grafana, Kromgo,
+Rook and Prometheus Adapter query VMSingle. Grafana keeps the original
+Prometheus store available as `prometheus-history` until retirement.
 Both collectors contact the targets, including the SNMP devices. VMAgent
 writes scraped samples and VMAlert writes rule results to VMSingle.
-The Enterprise evaluation retains
-one year of data with five-minute resolution after 30 days and hourly
+The Enterprise evaluation retains one year of data with five-minute resolution after 30 days and hourly
 resolution after 180 days.
 
 ## Verify native scraping
@@ -16,11 +17,22 @@ resolution after 180 days.
    at <http://localhost:8429/targets>. Investigate scrape errors and missing
    converted monitors, probes or scrape configs.
 2. Allow the old remote write series to age out of instant queries. In
-   Grafana Explore compare `sum by (job) (up)` and `up == 0` in both sources.
+   Grafana Explore compare `sum by (job) (up)` and `up == 0` in both `prometheus` and `prometheus-history`.
    Expect extra VictoriaMetrics jobs. Check SNMP targets retain their 60s
    interval and the five nodes, etcd and kubelet are covered.
 3. Check `max_over_time(probe_success{job="nfs_probe"}[1m])` returns exactly
    one healthy series in each source.
+
+## Check the consumer switch
+
+- Check both internal DNS and HTTPS for `prometheus.rodent.cc`. The route
+  now serves VMSingle. The original Prometheus remains reachable in-cluster.
+- Check `kubectl get hpa -A` for all eight NFS-dependent workloads. During
+  normal NAS operation each should report `1/1` for the external metric.
+  Check Grafana panels, Kromgo badges and Ceph dashboard metrics.
+- Silence Operator now targets VMAlertmanager. Compare the active matchers
+  in both instances at `/api/v2/silences` with the five Silence resources.
+  Account for any additional manual silences before enabling delivery.
 
 ## Verify alert evaluation without sending notifications
 
@@ -80,7 +92,6 @@ the import if scrape health or remote write falls behind.
 
 ## Rollback
 
-Disable VMAlert and its Alertmanager first. For a scrape rollback,
-disable VMAgent and wait for it to stop before restoring the Prometheus
-remote write entry. Leave the adapter and default Grafana datasource on
-Prometheus. Preserve VMSingle and its claim.
+Revert the consumer switch to return the adapter, Grafana, Rook, Kromgo,
+Silence Operator and the metrics route to the original stack. Keep VMSingle
+and its claim. Do not restore Prometheus remote write while VMAgent is active.
