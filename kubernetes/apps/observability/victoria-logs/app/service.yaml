@@ -11,9 +11,8 @@ spec:
   loadBalancerSourceRanges:
     - 10.1.1.15/32 # tank.internal
   selector:
-    app: server
-    app.kubernetes.io/instance: victoria-logs
-    app.kubernetes.io/name: victoria-logs-single
+    app.kubernetes.io/instance: victoria-metrics
+    app.kubernetes.io/name: vlsingle
   ports:
     - name: syslog-tcp
       port: 5140

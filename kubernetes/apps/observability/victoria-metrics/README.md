@@ -92,3 +92,16 @@ has the expected silences and resumes heartbeats, and verify the VM instance
 is muted. Revert the consumer switch to return the adapter, Grafana, Rook, Kromgo,
 Silence Operator and the metrics route to the original stack. Keep VMSingle
 and its claim. Do not restore Prometheus remote write while VMAgent is active.
+
+## Kopiur backups
+
+VMSingle and VLSingle own their claims. The backup Kustomizations use
+the claim names `vmsingle-victoria-metrics` and `vlsingle-victoria-metrics`
+for each policy, hourly schedule and restore. The operator leaves bound
+claims in place. On a new claim, Kopiur populates it from the latest
+snapshot or starts empty if none exists.
+
+Before retiring Prometheus, confirm a successful snapshot for each policy
+in `kubectl -n observability get snapshots.kopiur.home-operations.com`.
+These are volume snapshots of running stores. Validate recovery on isolated
+claims before relying on them. They only cover history already in those stores.
