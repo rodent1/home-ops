@@ -189,6 +189,10 @@ spec:
         retentionPeriod: 1y
         storage:
           storageClassName: ceph-block
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vlsingle-victoria-metrics
           resources:
             requests:
               storage: 50Gi
@@ -216,6 +220,10 @@ spec:
         retentionPeriod: 1y
         storage:
           storageClassName: ceph-block
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vmsingle-victoria-metrics
           resources:
             requests:
               storage: 100Gi

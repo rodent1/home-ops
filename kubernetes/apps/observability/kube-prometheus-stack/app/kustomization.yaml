@@ -17,3 +17,13 @@ generatorOptions:
   disableNameSuffixHash: true
   annotations:
     kustomize.toolkit.fluxcd.io/substitute: disabled
+    kustomize.toolkit.fluxcd.io/prune: disabled
+# Keep these objects during the handover to the victoria-metrics Kustomization.
+patches:
+  - target:
+      kind: ExternalSecret|PrometheusRule|ScrapeConfig
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          kustomize.toolkit.fluxcd.io/prune: disabled
