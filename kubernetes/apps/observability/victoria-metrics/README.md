@@ -1,21 +1,26 @@
 # VictoriaMetrics evaluation
 
-Prometheus continues to scrape, evaluate rules and serve the adapter. Remote
-write copies samples to VMSingle. The evaluation uses the Enterprise image
-for one year of retention with five-minute resolution after 30 days and
-hourly resolution after 180 days.
+VMAgent scrapes the converted monitors and probes into VMSingle. Prometheus
+continues scraping its own store, evaluating rules and serving the adapter.
+Both collectors contact the targets, including the SNMP devices. Only
+VMAgent writes new samples to VMSingle. The Enterprise evaluation retains
+one year of data with five-minute resolution after 30 days and hourly
+resolution after 180 days.
 
-## Verify live ingestion
+## Verify native scraping
 
-1. Confirm the `prometheus-operator-crds`, `kube-prometheus-stack` and
-   `victoria-metrics` Flux Kustomizations are Ready. Check that the VMSingle
-   pod is Ready and its 100 GiB Ceph claim is Bound.
-2. In Grafana Explore, compare `prometheus` and `victoria-metrics` at the same
-   timestamp. Check `count by (job) (up)`, `probe_success{job="nfs_probe"}`
-   and a recording rule. Account for Prometheus external labels on remote write.
-3. In Prometheus, check that `prometheus_remote_storage_samples_pending`
-   drains and `increase(prometheus_remote_storage_samples_failed_total[15m])`
-   stays zero. Watch memory and WAL growth while the receiver starts.
+1. Confirm both monitoring HelmReleases are Ready and the Prometheus
+   resource no longer has a remote write destination. Check VMAgent targets
+   via `kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429`
+   at <http://localhost:8429/targets>. Investigate scrape errors and missing
+   converted monitors, probes or scrape configs.
+2. Allow the old remote write series to age out of instant queries. In
+   Grafana Explore compare `sum by (job) (up)` and `up == 0` in both sources.
+   Expect extra VictoriaMetrics jobs. Check SNMP targets retain their 60s
+   interval and the five nodes, etcd and kubelet are covered.
+3. Check `max_over_time(probe_success{job="nfs_probe"}[1m])` returns exactly
+   one healthy series in each source. Recording rules will only be fresh in
+   Prometheus until VMAlert starts.
 
 ## Backfill once
 
@@ -50,6 +55,6 @@ the import if scrape health or remote write falls behind.
 
 ## Rollback
 
-Remove the Prometheus remote write entry and secondary Grafana datasource
-first. Verify the original datasource, alerts and external metrics. Preserve
-VMSingle and its claim until deciding whether to discard evaluation data.
+Disable VMAgent and wait for it to stop before restoring the Prometheus
+remote write entry. Leave the adapter and default Grafana datasource on
+Prometheus. Preserve VMSingle and its claim.

@@ -25,10 +25,30 @@ spec:
         cleanup:
           enabled: false
       operator:
-        disable_prometheus_converter: true
-    # Prometheus owns collection, rules and notifications during evaluation.
+        enable_converter_ownership: true
     vmagent:
-      enabled: false
+      spec:
+        # Keep per-monitor overrides, including the 60s UniFi SNMP interval.
+        scrapeInterval: 30s
+        extraArgs:
+          promscrape.maxScrapeSize: 32MiB
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vmsingle
+                  topologyKey: kubernetes.io/hostname
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+        useStrictSecurity: true
+    # Keep Prometheus in charge of rules and notifications during scrape validation.
     vmalert:
       enabled: false
     alertmanager:
