@@ -2,26 +2,6 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-components:
-  - ../../../../components/kopiur
-patches:
-  # Helm retains the existing claim. Only new claims can set an immutable restore source.
-  - target:
-      kind: PersistentVolumeClaim
-    patch: |-
-      - op: replace
-        path: /metadata/name
-        value: recyclarr-state
-      - op: add
-        path: /metadata/annotations
-        value:
-          kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
-  - target:
-      kind: SnapshotPolicy
-    patch: |-
-      - op: replace
-        path: /spec/sources/0/pvc/name
-        value: recyclarr-state
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
