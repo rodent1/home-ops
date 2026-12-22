@@ -34,30 +34,25 @@ resolution after 180 days.
   in both instances at `/api/v2/silences` with the five Silence resources.
   Account for any additional manual silences before enabling delivery.
 
-## Verify alert evaluation without sending notifications
+## Verify notification delivery
 
 VMAlert evaluates converted PrometheusRules every 30 seconds unless a group
-overrides the interval. Only the original Alertmanager delivers notifications.
-The first route on the new Alertmanager sends every alert to the empty
-`blackhole` receiver. Automatic selection of converted AlertmanagerConfigs
-is disabled so they cannot take precedence over this route.
+overrides the interval. VMAlertmanager receives alerts from VMAlert and Flux.
+The original Alertmanager routes everything to an empty receiver.
 
-1. Forward `service/vmalert-victoria-metrics` on 8080 and
-   `service/vmalertmanager-victoria-metrics` on 9093 in `observability`.
-   Check VMAlert's `/api/v1/rules` for missing groups and evaluation errors.
-2. Compare `ALERTS{alertstate="firing"}` and
-   `node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate`
-   between datasources. Allow recording rules to populate their lookback
-   windows. Investigate differences in counter increases and absent targets.
-3. Confirm Watchdog reaches the new Alertmanager at `/api/v2/alerts` while
-   only the original instance sends heartbeats. Check the active routing
-   tree before any handover.
+1. Verify `alertmanager.rodent.cc` and Grafana show the same silences as
+   `vmalertmanager-victoria-metrics`. Confirm the five declarative silences
+   and any manual silences are active.
+2. Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors.
+   Compare firing alerts with `prometheus-history`. Check Watchdog reaches
+   the heartbeat receiver and InfoInhibitor stays suppressed.
+3. Verify webhook deliveries increase only on the new instance. Check
+   `alertmanager_notifications_failed_total` and the external heartbeat.
+   Flux applies the two configurations independently, so check for a gap or
+   overlap while they reload.
 
-Keep the catch-all route until active silences have been transferred and the
-original notification path is disabled. Coordinate the switch with Flux
-notifications and Silence Operator. The existing monitoring stack still
-supplies the rule definitions and `alertmanager-secret`. Transfer them
-before removing that stack.
+The original stack still provides rule definitions and `alertmanager-secret`.
+Transfer them before retiring that stack.
 
 ## Backfill once
 
@@ -92,6 +87,8 @@ the import if scrape health or remote write falls behind.
 
 ## Rollback
 
-Revert the consumer switch to return the adapter, Grafana, Rook, Kromgo,
+Revert the notification handover first. Confirm the original Alertmanager
+has the expected silences and resumes heartbeats, and verify the VM instance
+is muted. Revert the consumer switch to return the adapter, Grafana, Rook, Kromgo,
 Silence Operator and the metrics route to the original stack. Keep VMSingle
 and its claim. Do not restore Prometheus remote write while VMAgent is active.
