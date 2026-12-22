@@ -63,7 +63,9 @@ the import if scrape health or remote write falls behind.
 
 VMSingle and VLSingle own their claims. The backup Kustomizations use
 the claim names `vmsingle-victoria-metrics` and `vlsingle-victoria-metrics`
-for each policy, hourly schedule and restore. The operator leaves bound
+for each policy, hourly schedule and restore. VMSingle uses private files, so its backup mover inherits the container UID
+and the restore mover uses the identity recorded in the snapshot.
+The operator leaves bound
 claims in place. On a new claim, Kopiur populates it from the latest
 snapshot or starts empty if none exists.
 

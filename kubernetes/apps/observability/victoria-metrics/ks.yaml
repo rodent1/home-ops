@@ -23,7 +23,7 @@ metadata:
   name: vmsingle-victoria-metrics-backup
 spec:
   interval: 1h
-  path: ./kubernetes/components/kopiur/backup
+  path: ./kubernetes/apps/observability/victoria-metrics/backup
   postBuild:
     substitute:
       APP: vmsingle-victoria-metrics
