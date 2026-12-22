@@ -20,11 +20,9 @@ Before assigning the [syslog Service](victoria-metrics/app/service.yaml), reserv
 ## Log storage
 
 The [VictoriaMetrics stack](victoria-metrics/README.md) runs VLSingle
-and one VLAgent per node. The standalone VictoriaLogs release only serves
-`victoria-logs-history` in Grafana. Its last pre-cutover logs expire after
-90 days. Check for remaining entries after March 22, 2027 before retiring
-the release and history datasource. Keep the syslog Service and the
-VLSingle claim.
+and one VLAgent per node. Use the same Grafana datasource for live and
+historical logs. VLSingle retains up to one year of logs with a 45 GiB
+storage limit.
 
 ## Verification
 

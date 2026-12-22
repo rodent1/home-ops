@@ -250,6 +250,8 @@ spec:
             namespace: network
       spec:
         extraArgs:
+          # Avoid exhausting the Talos memory map limit during full-history queries.
+          fs.disableMmap: "true"
           syslog.timezone: Europe/Oslo
         retentionMaxDiskSpaceUsageBytes: 45GiB
         retentionPeriod: 1y
