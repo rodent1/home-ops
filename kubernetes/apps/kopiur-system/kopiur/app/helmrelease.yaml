@@ -41,6 +41,8 @@ spec:
         memory: 2Gi
     ui:
       enabled: true
+      serviceMonitor:
+        enabled: true
 
       auth:
         userHeader: x-user-username
