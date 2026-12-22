@@ -8,6 +8,7 @@ resources:
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
   - ./scrapeconfig.yaml
+  - ./service.yaml
 configMapGenerator:
   - name: flux-metrics-configmap
     files:
