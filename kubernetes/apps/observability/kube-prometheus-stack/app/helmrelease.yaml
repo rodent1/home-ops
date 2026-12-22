@@ -18,6 +18,8 @@ spec:
       name: flux-metrics-configmap
       valuesKey: flux-metrics.yaml
   values:
+    crds:
+      enabled: false
     cleanPrometheusOperatorObjectNames: true
     alertmanager:
       route:
