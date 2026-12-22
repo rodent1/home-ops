@@ -17,6 +17,26 @@ Before assigning the [syslog Service](victoria-logs/app/service.yaml), reserve
    Confirm a new message arrives with the NAS hostname. The syslog listener
    uses Europe/Oslo for timestamps without a timezone.
 
+## VictoriaLogs migration
+
+Before switching traffic, verify that the VLSingle claim is bound and
+`daemonset/vlagent-victoria-metrics` is ready on all five nodes. Forward
+port 9428 from `svc/vlsingle-victoria-metrics` in `observability` and run
+`_time:5m kubernetes.pod_name:* | stats by (kubernetes.pod_node_name) count()`
+in VMUI. Check for fresh logs from each node and compare timestamps and
+pod labels with the standalone backend.
+
+After switching, check the syslog Service endpoints against the VLSingle
+pod IP and verify fresh messages from each source below. For earlier logs,
+select `victoria-logs-history` in Grafana. The standalone backend keeps
+its original PVC and expires data after 90 days. Retire it and the history
+datasource once the last pre-cutover logs expire. Keep the syslog Service
+when removing the old HelmRelease.
+
+To roll back, revert the traffic switch and verify the standalone collector
+and TCP listener are ready again. Keep VLSingle available for logs written
+during the cutover.
+
 ## Verification
 
 In [Grafana Explore](https://grafana.rodent.cc/explore), select `victoria-logs`.

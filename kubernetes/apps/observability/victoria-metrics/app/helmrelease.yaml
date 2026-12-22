@@ -175,6 +175,13 @@ spec:
           maxDiskUsagePerURL: 10GB
     vlsingle:
       enabled: true
+      route:
+        enabled: true
+        hostnames:
+          - vlogs.rodent.cc
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
       spec:
         extraArgs:
           syslog.timezone: Europe/Oslo
