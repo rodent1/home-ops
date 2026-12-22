@@ -52,7 +52,7 @@ LogsQL filters to check the three inputs.
 Check the DRM dashboard on the three GPU nodes during a Silo transcode.
 Use [Hubble](https://hubble.rodent.cc) for recent flows and the Hubble
 Grafana dashboards for historical flow, drop, TCP and ICMP metrics.
-Prometheus alerts cover receive errors and link changes on physical
+VMAlert rules cover receive errors and link changes on physical
 interfaces, plus stalled or dropped Talos log delivery.
 
 ## UniFi SNMPv3 collection
@@ -74,7 +74,7 @@ kubectl -n observability get externalsecret snmp-exporter
 kubectl -n observability rollout status deployment/snmp-exporter
 ```
 
-In Prometheus, check that all five device targets are up and run
+In Grafana Explore, use `prometheus` to check that all five device targets are up and run
 `count by (target, instance) (ifHCInOctets{service="snmp-exporter"})`.
 Expect one result per device. Inspect missing devices for scrape errors or
 unsupported counters. The exporter's own metrics endpoint can stay healthy

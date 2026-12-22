@@ -17,10 +17,6 @@ spec:
     global:
       image:
         registry: quay.io
-    dashboards:
-      enabled: true
-      grafanaOperator:
-        enabled: true
     server:
       fullnameOverride: victoria-logs
       persistentVolume:

@@ -1,58 +1,32 @@
 # VictoriaMetrics evaluation
 
-VMAgent scrapes the converted monitors and probes into VMSingle. Prometheus
-continues scraping and evaluating rules for comparison. Grafana, Kromgo,
-Rook and Prometheus Adapter query VMSingle. Grafana keeps the original
-Prometheus store available as `prometheus-history` until retirement.
-Both collectors contact the targets, including the SNMP devices. VMAgent
-writes scraped samples and VMAlert writes rule results to VMSingle.
-The Enterprise evaluation retains one year of data with five-minute resolution after 30 days and hourly
-resolution after 180 days.
+VMAgent writes samples and VMAlert writes rule results to VMSingle.
+Grafana, Kromgo, Rook and Prometheus Adapter use its Prometheus API.
+The Enterprise evaluation retains one year of metrics with five-minute
+resolution after 30 days and hourly resolution after 180 days. VLSingle
+stores logs separately. See [log verification](../README.md#verification).
 
-## Verify native scraping
+The stack supplies node-exporter, kube-state-metrics, control plane scrapes,
+rules and dashboards. The Helm sync job fetches default rules and dashboards
+on install and upgrade. Keep its datasource UID aligned with the
+[Grafana datasource](../grafana/instance/grafanadatasource.yaml).
+Keep the Prometheus Operator CRDs installed. The VictoriaMetrics operator
+converts monitors, probes, scrape configs and rules from other charts.
 
-1. Confirm both monitoring HelmReleases are Ready and the Prometheus
-   resource no longer has a remote write destination. Check VMAgent targets
-   via `kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429`
-   at <http://localhost:8429/targets>. Investigate scrape errors and missing
-   converted monitors, probes or scrape configs.
-2. Allow the old remote write series to age out of instant queries. In
-   Grafana Explore compare `sum by (job) (up)` and `up == 0` in both `prometheus` and `prometheus-history`.
-   Expect extra VictoriaMetrics jobs. Check SNMP targets retain their 60s
-   interval and the five nodes, etcd and kubelet are covered.
-3. Check `max_over_time(probe_success{job="nfs_probe"}[1m])` returns exactly
-   one healthy series in each source.
+## Before retiring kube-prometheus-stack
 
-## Check the consumer switch
-
-- Check both internal DNS and HTTPS for `prometheus.rodent.cc`. The route
-  now serves VMSingle. The original Prometheus remains reachable in-cluster.
-- Check `kubectl get hpa -A` for all eight NFS-dependent workloads. During
-  normal NAS operation each should report `1/1` for the external metric.
-  Check Grafana panels, Kromgo badges and Ceph dashboard metrics.
-- Silence Operator now targets VMAlertmanager. Compare the active matchers
-  in both instances at `/api/v2/silences` with the five Silence resources.
-  Account for any additional manual silences before enabling delivery.
-
-## Verify notification delivery
-
-VMAlert evaluates converted PrometheusRules every 30 seconds unless a group
-overrides the interval. VMAlertmanager receives alerts from VMAlert and Flux.
-The original Alertmanager routes everything to an empty receiver.
-
-1. Verify `alertmanager.rodent.cc` and Grafana show the same silences as
-   `vmalertmanager-victoria-metrics`. Confirm the five declarative silences
-   and any manual silences are active.
-2. Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors.
-   Compare firing alerts with `prometheus-history`. Check Watchdog reaches
-   the heartbeat receiver and InfoInhibitor stays suppressed.
-3. Verify webhook deliveries increase only on the new instance. Check
-   `alertmanager_notifications_failed_total` and the external heartbeat.
-   Flux applies the two configurations independently, so check for a gap or
-   overlap while they reload.
-
-The original stack still provides rule definitions and `alertmanager-secret`.
-Transfer them before retiring that stack.
+1. Verify both backups below. Confirm the old Flux Kustomization has applied
+   the prune exclusions on ExternalSecret `alertmanager`, ConfigMap
+   `flux-metrics-configmap`, PrometheusRule `node-network` and ScrapeConfig
+   `smartctl-exporter`. The victoria-metrics Kustomization takes ownership.
+2. Complete and verify the historical backfill below before removing
+   `prometheus-history`. Compare counts by job in Grafana across the oldest
+   available day, yesterday and the handover. Record both original Prometheus
+   and Alertmanager PVC names and UIDs. Keep those claims for rollback.
+3. Confirm the sync job can fetch its sources. Flux retires the old release
+   independently of the new Helm upgrade. Allow for a scrape and alerting
+   gap while the new node-exporter takes over host port 9100 and the sync
+   job installs rules.
 
 ## Backfill once
 
@@ -85,19 +59,13 @@ Record completed ranges. Check for gaps or duplicate series around the
 handover and compare historical target counts against Prometheus. Pause
 the import if scrape health or remote write falls behind.
 
-## Rollback
-
-Revert the notification handover first. Confirm the original Alertmanager
-has the expected silences and resumes heartbeats, and verify the VM instance
-is muted. Revert the consumer switch to return the adapter, Grafana, Rook, Kromgo,
-Silence Operator and the metrics route to the original stack. Keep VMSingle
-and its claim. Do not restore Prometheus remote write while VMAgent is active.
-
 ## Kopiur backups
 
 VMSingle and VLSingle own their claims. The backup Kustomizations use
 the claim names `vmsingle-victoria-metrics` and `vlsingle-victoria-metrics`
-for each policy, hourly schedule and restore. The operator leaves bound
+for each policy, hourly schedule and restore. VMSingle uses private files, so its backup mover inherits the container UID
+and the restore mover uses the identity recorded in the snapshot.
+The operator leaves bound
 claims in place. On a new claim, Kopiur populates it from the latest
 snapshot or starts empty if none exists.
 
@@ -105,3 +73,28 @@ Before retiring Prometheus, confirm a successful snapshot for each policy
 in `kubectl -n observability get snapshots.kopiur.home-operations.com`.
 These are volume snapshots of running stores. Validate recovery on isolated
 claims before relying on them. They only cover history already in those stores.
+
+## Verify retirement
+
+- Check the victoria-metrics HelmRelease, both exporters and sync job.
+  Inspect the VMAgent targets at <http://localhost:8429/targets> after
+  `kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429`.
+  Check five node-exporter and kubelet targets, etcd on 2381, the API server,
+  scheduler, controller manager, CoreDNS, Flux resource metrics, SMART and SNMP.
+- Confirm `max_over_time(probe_success{job="nfs_probe"}[1m])` returns one
+  healthy series. Verify all eight NFS-dependent HPAs report `1/1` while
+  the NAS is available. Check Grafana, Kromgo and the Ceph dashboard.
+- Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors,
+  including the Docker Hub, OOM, ZFS and node network rules. Check all
+  five declarative silences, Watchdog delivery, InfoInhibitor suppression
+  and `alertmanager_notifications_failed_total`.
+- Verify the legacy operator, Prometheus and Alertmanager are gone and their
+  claims remain. Leave the standalone VictoriaLogs history store in place.
+
+## Rollback
+
+Revert retirement to restore the old HelmRelease and history datasource.
+Check Prometheus mounts the retained claim, both exporters resume scraping,
+and VMAlertmanager remains the only notification sender. Verify the four
+shared resources above after Flux transfers them back. Keep the VictoriaMetrics
+claims and backups intact.
