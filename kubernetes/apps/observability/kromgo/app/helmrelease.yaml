@@ -15,7 +15,7 @@ spec:
   interval: 1h
   values:
     config:
-      prometheus: http://prometheus-operated.{{ .Release.Namespace }}.svc.cluster.local:9090
+      prometheus: http://vmsingle-victoria-metrics.{{ .Release.Namespace }}.svc.cluster.local:8428
       badges:
         - title: Talos
           id: talos_version
@@ -72,7 +72,7 @@ spec:
 
         - title: Alerts
           id: cluster_alert_count
-          query: alertmanager_alerts{state="active"} - 1 # Ignore Watchdog
+          query: clamp_min(alertmanager_alerts{job="vmalertmanager-victoria-metrics",state="active"} - 1, 0) # Ignore Watchdog
           colorExpr: 'colorScale(result, [1.0], ["green", "red"])'
     httpRoute:
       enabled: true
