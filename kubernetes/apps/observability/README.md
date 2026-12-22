@@ -1,6 +1,6 @@
 # Host and network observability
 
-Before assigning the [syslog Service](victoria-logs/app/service.yaml), reserve
+Before assigning the [syslog Service](victoria-metrics/app/service.yaml), reserve
 `10.1.1.103` outside the DHCP pool. The load balancer accepts TCP 5140 from
 `tank.internal` (`10.1.1.15`). Keep this plaintext feed on the trusted LAN.
 
