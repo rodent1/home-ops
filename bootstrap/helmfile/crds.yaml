@@ -31,7 +31,7 @@ releases:
   - name: kopiur
     namespace: kopiur-system
 
-  - name: kube-prometheus-stack
+  - name: prometheus-operator-crds
     namespace: observability
 
   - name: snapshot-controller
