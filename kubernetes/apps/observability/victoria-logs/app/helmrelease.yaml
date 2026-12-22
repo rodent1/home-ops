@@ -28,19 +28,5 @@ spec:
         storageClassName: ceph-block
         size: 50Gi
       retentionPeriod: 90d
-      extraArgs:
-        syslog.timezone: Europe/Oslo
-      syslog:
-        tcp:
-          - name: syslog-tcp
-            value: ":5140"
-            streamFields: '["hostname","app_name"]'
-      route:
-        enabled: true
-        hostnames:
-          - vlogs.rodent.cc
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
       serviceMonitor:
         enabled: true
