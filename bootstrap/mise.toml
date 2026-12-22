@@ -10,6 +10,7 @@ run = [
   { task = ":base" },
   { task = ":apps" },
   { task = ":kubeconfig" },
+  { task = ":nodes-ready" },
 ]
 
 [tasks.nodes]
@@ -33,8 +34,12 @@ hide = true
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
-until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do
-    mise run //:log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
+until op=$(talosctl -n "$controller" bootstrap 2>&1) || [[ "$op" == *"AlreadyExists"* ]]; do
+    if (( SECONDS >= 600 )); then
+        mise run //:log fatal "Kubernetes bootstrap timed out" stage "$MISE_TASK_NAME" output "$op"
+        exit 1
+    fi
+    mise run //:log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." stage "$MISE_TASK_NAME" output "$op"
     sleep 5
 done
 '''
@@ -57,7 +62,7 @@ fi
 
 [tasks.base]
 hide = true
-depends = [":nodes-ready"]
+depends = [":api-ready"]
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 if ! kustomize build kustomize/personal | mise run //:template - | kubectl apply --server-side --force-conflicts -f -; then
@@ -82,24 +87,28 @@ fi
 hide = true
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
-nodes="$(talosctl config info -o yaml | yq -r -e '.nodes | join (" ")')"
-for n in $nodes; do
-    until [[ "$(curl -ks -o /dev/null -w '%{http_code}' --connect-timeout 2 "https://${n}:6443/readyz")" == "200" ]]; do
+controllers="$(talosctl config info -o yaml | yq -r -e '.endpoints | join (" ")')"
+for n in $controllers; do
+    until [[ "$(curl -ks --max-time 5 -o /dev/null -w '%{http_code}' --connect-timeout 2 "https://${n}:6443/readyz")" == "200" ]]; do
+        if (( SECONDS >= 600 )); then
+            mise run //:log fatal "Timed out waiting for kube-apiserver" stage "$MISE_TASK_NAME" node "$n"
+            exit 1
+        fi
         mise run //:log info "Waiting for kube-apiserver. Retrying in 5 seconds..." stage "$MISE_TASK_NAME" node "$n"
         sleep 5
     done
+    kubectl wait --for=create "node/$n" --timeout=5m
 done
 '''
 
-# Wait until every node registers as Ready=False. They only become Ready=True once the CNI is healthy.
+# Workers may need the Cilium VIP to register. Check the full inventory after installing the CNI.
 [tasks.nodes-ready]
 hide = true
-depends = [":api-ready"]
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
-until kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null ||
-    kubectl wait nodes --for=condition=Ready=False --all --timeout=10s &>/dev/null; do
-    mise run //:log info "Nodes not available, waiting for nodes to be available. Retrying in 5 seconds..." stage "$MISE_TASK_NAME"
-    sleep 5
+nodes="$(talosctl config info -o yaml | yq -r -e '.nodes | join (" ")')"
+for n in $nodes; do
+    kubectl wait --for=create "node/$n" --timeout=5m
+    kubectl wait --for=condition=Ready "node/$n" --timeout=5m
 done
 '''

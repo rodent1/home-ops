@@ -35,7 +35,7 @@ spec:
           name: recyclarr-secret
     persistence:
       state:
-        storageClass: ceph-block
+        existingClaim: recyclarr-state
     deploymentAnnotations:
       secret.reloader.stakater.com/auto: "true"
     httpRoute:

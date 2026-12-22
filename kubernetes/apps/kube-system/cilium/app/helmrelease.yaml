@@ -67,6 +67,7 @@ spec:
     loadBalancer:
       algorithm: maglev
       mode: dsr
+      serviceTopology: true # Prefer the local Spegel registry when available.
     localRedirectPolicies:
       enabled: true
     operator:
