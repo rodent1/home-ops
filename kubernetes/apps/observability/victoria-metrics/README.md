@@ -1,100 +1,102 @@
-# VictoriaMetrics evaluation
+# VictoriaMetrics operations
 
-VMAgent writes samples and VMAlert writes rule results to VMSingle.
-Grafana, Kromgo, Rook and Prometheus Adapter use its Prometheus API.
-The Enterprise evaluation retains one year of metrics with five-minute
-resolution after 30 days and hourly resolution after 180 days. VLSingle
-stores logs separately. See [log verification](../README.md#verification).
+The [stack](app/helmrelease.yaml) runs in `observability`. VMAgent sends
+scraped samples and VMAlert sends recording rule results to VMSingle.
+Grafana, Kromgo, Rook and Prometheus Adapter query its Prometheus API.
+VMAlertmanager receives alerts from VMAlert and Flux.
 
-The stack supplies node-exporter, kube-state-metrics, control plane scrapes,
-rules and dashboards. The Helm sync job fetches default rules and dashboards
-on install and upgrade. Keep its datasource UID aligned with the
+| Store    | Ceph claim                            | Retention                                                                |
+| -------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| VMSingle | `vmsingle-victoria-metrics` (100 GiB) | One year, five-minute resolution after 30 days and hourly after 180 days |
+| VLSingle | `vlsingle-victoria-metrics` (50 GiB)  | One year or 45 GiB, whichever comes first                                |
+
+The stack uses Enterprise features for home-lab evaluation. Keep the
+Prometheus Operator CRDs installed. The VictoriaMetrics operator converts
+monitors, probes, scrape configs and rules from other charts.
+
+## After an upgrade
+
+Check the HelmRelease and both backup Kustomizations. The Helm sync job
+fetches rules and dashboards on installation and upgrade. If a dashboard
+has empty panels, compare the datasource UID in the chart with the
 [Grafana datasource](../grafana/instance/grafanadatasource.yaml).
-Keep the Prometheus Operator CRDs installed. The VictoriaMetrics operator
-converts monitors, probes, scrape configs and rules from other charts.
-
-## Before retiring kube-prometheus-stack
-
-1. Verify both backups below. Confirm the old Flux Kustomization has applied
-   the prune exclusions on ExternalSecret `alertmanager`, ConfigMap
-   `flux-metrics-configmap`, PrometheusRule `node-network` and ScrapeConfig
-   `smartctl-exporter`. The victoria-metrics Kustomization takes ownership.
-2. Complete and verify the historical backfill below before removing
-   `prometheus-history`. Compare counts by job in Grafana across the oldest
-   available day, yesterday and the handover. Record both original Prometheus
-   and Alertmanager PVC names and UIDs. Keep those claims for rollback.
-3. Confirm the sync job can fetch its sources. Flux retires the old release
-   independently of the new Helm upgrade. Allow for a scrape and alerting
-   gap while the new node-exporter takes over host port 9100 and the sync
-   job installs rules.
-
-## Backfill once
-
-Run this separately from Flux after live ingestion is healthy. Prometheus
-expires its oldest blocks continuously, so backfill oldest data first.
-Keep both PVCs. In separate terminals, forward the two services.
 
 ```sh
-kubectl -n observability port-forward service/prometheus-operated 9090:9090
-kubectl -n observability port-forward service/vmsingle-victoria-metrics 8428:8428
+kubectl -n observability get helmrelease victoria-metrics
+kubectl -n observability get kustomization victoria-metrics vmsingle-victoria-metrics-backup vlsingle-victoria-metrics-backup
+kubectl -n observability get daemonset
+kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429
 ```
 
-Use [vmctl remote-read](https://docs.victoriametrics.com/victoriametrics/vmctl/remoteread/).
-Set `START` and `END` to UTC RFC3339 timestamps. Start at the oldest retained
-Prometheus sample. The end is inclusive, so stop before the earliest sample
-already in VMSingle. Check actual timestamps because remote write can replay
-WAL data from before deployment. Test one short range first and compare raw
-labels and timestamps before continuing with disjoint ranges.
-
-```sh
-vmctl remote-read \
-    --remote-read-src-addr=http://127.0.0.1:9090 \
-    --remote-read-filter-time-start="${START:?set the inclusive start}" \
-    --remote-read-filter-time-end="${END:?set the inclusive end}" \
-    --remote-read-step-interval=minute \
-    --vm-addr=http://127.0.0.1:8428
-```
-
-Record completed ranges. Check for gaps or duplicate series around the
-handover and compare historical target counts against Prometheus. Pause
-the import if scrape health or remote write falls behind.
+- Inspect [VMAgent targets](http://localhost:8429/targets). Check node-exporter
+  and kubelet on all five nodes, etcd on 2381, API server, controller manager,
+  scheduler, CoreDNS, kube-state-metrics, SMART and SNMP.
+- In Grafana Explore, select `prometheus`. Check `gotk_resource_info` for Flux
+  resources and `max_over_time(probe_success{job="nfs_probe"}[1m])` for a
+  single healthy series. While the NAS is available, `kubectl get hpa -A`
+  should show `1/1` for all eight NFS-dependent workloads.
+- Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors. Check
+  the [declarative silences](../silence-operator/silences/silences.yaml)
+  in [Alertmanager](https://alertmanager.rodent.cc), Watchdog delivery,
+  InfoInhibitor suppression and `alertmanager_notifications_failed_total`.
+- Verify [Kubernetes, Talos and TrueNAS log ingestion](../README.md#verification).
 
 ## Kopiur backups
 
-VMSingle and VLSingle own their claims. The backup Kustomizations use
-the claim names `vmsingle-victoria-metrics` and `vlsingle-victoria-metrics`
-for each policy, hourly schedule and restore. VMSingle uses private files, so its backup mover inherits the container UID
-and the restore mover uses the identity recorded in the snapshot.
-The operator leaves bound
-claims in place. On a new claim, Kopiur populates it from the latest
-snapshot or starts empty if none exists.
+The [backup Kustomizations](ks.yaml) apply the [shared policy](../../../components/kopiur/backup/snapshotpolicy.yaml)
+to the operator-managed claims. Each claim, policy, hourly schedule and
+restore share a name. The repository is `tank`. Check both the most recent
+run and the last successful verification.
 
-Before retiring Prometheus, confirm a successful snapshot for each policy
-in `kubectl -n observability get snapshots.kopiur.home-operations.com`.
-These are volume snapshots of running stores. Validate recovery on isolated
-claims before relying on them. They only cover history already in those stores.
+```sh
+kubectl -n observability get snapshotpolicies,snapshotschedules,snapshots.kopiur.home-operations.com
+kubectl -n observability describe snapshotpolicy vmsingle-victoria-metrics
+kubectl -n observability describe snapshotpolicy vlsingle-victoria-metrics
+```
 
-## Verify retirement
+VMSingle creates private files. Its [mover settings](backup/kustomization.yaml)
+inherit the container identity for backups and the recorded identity for
+restores. For permission errors, compare the snapshot's `status.recorded`
+with the workload's UID and GID.
 
-- Check the victoria-metrics HelmRelease, both exporters and sync job.
-  Inspect the VMAgent targets at <http://localhost:8429/targets> after
-  `kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429`.
-  Check five node-exporter and kubelet targets, etcd on 2381, the API server,
-  scheduler, controller manager, CoreDNS, Flux resource metrics, SMART and SNMP.
-- Confirm `max_over_time(probe_success{job="nfs_probe"}[1m])` returns one
-  healthy series. Verify all eight NFS-dependent HPAs report `1/1` while
-  the NAS is available. Check Grafana, Kromgo and the Ceph dashboard.
-- Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors,
-  including the Docker Hub, OOM, ZFS and node network rules. Check all
-  five declarative silences, Watchdog delivery, InfoInhibitor suppression
-  and `alertmanager_notifications_failed_total`.
-- Verify the legacy operator, Prometheus and Alertmanager are gone and their
-  claims remain. Leave the standalone VictoriaLogs history store in place.
+## Test recovery
 
-## Rollback
+The normal populator runs when a claim is created. It can start empty if
+no snapshot exists. A bound claim stays in place. For a recovery drill,
+require a specific successful backup and use fresh names throughout.
 
-Revert retirement to restore the old HelmRelease and history datasource.
-Check Prometheus mounts the retained claim, both exporters resume scraping,
-and VMAlertmanager remains the only notification sender. Verify the four
-shared resources above after Flux transfers them back. Keep the VictoriaMetrics
-claims and backups intact.
+1. Select a successful scheduled Snapshot for each store. Record its name
+   and a fixed UTC interval before the snapshot. Query that interval on the
+   live store for a baseline. Include an older date for metrics.
+2. Create a separate Kopiur Restore in `observability` with
+   `spec.source.snapshotRef.name` set to the Snapshot resource name,
+   `spec.policy.onMissingSnapshot: Fail`, `spec.credentialProjection.enabled: true`
+   and `spec.target.populator: {}`. Include the VMSingle restore mover settings.
+3. Create a new ReadWriteOnce `ceph-block` claim of the size above. Set its
+   `dataSourceRef` to the test Restore in API group `kopiur.home-operations.com`.
+   Confirm the restore succeeds and the test claim binds.
+4. Start the matching store image on the test claim with the same retention
+   settings and `-storageDataPath` pointing at the mount. Bind HTTP to loopback,
+   omit syslog and service labels, and use pod port-forwarding. A successful
+   restore returns the expected historical data.
+5. Compare `count by (job) (up)` at the recorded timestamps through
+   `/api/v1/query` on port 8428. On port 9428, use `/select/logsql/query`
+   to compare log counts by node for the same fixed interval. Investigate
+   mismatches before using the backup for recovery.
+6. Remove only the test pods, then the test claims and Restore objects.
+   Confirm the original claim UIDs are unchanged and scheduled backups remain healthy.
+
+For example, forward the test pods to local ports 18428 and 19428. Use
+RFC3339 UTC timestamps for `START` and `END`. Run the same queries against
+the live stores via separate port-forwards and compare the sorted output.
+
+```sh
+curl -fsSG http://127.0.0.1:18428/api/v1/query \
+  --data-urlencode 'query=count by (job) (up)' \
+  --data-urlencode "time=${START:?}" |
+  jq -e '.data.result | select(length > 0) | map([.metric.job, .value[1]]) | sort'
+
+curl -fsSG http://127.0.0.1:19428/select/logsql/query \
+  --data-urlencode "query=_time:[${START:?},${END:?}) kubernetes.pod_name:* | stats by (kubernetes.pod_node_name) count() as rows" |
+  jq -se 'select(length > 0) | sort_by(."kubernetes.pod_node_name")'
+```

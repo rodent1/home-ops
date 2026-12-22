@@ -6,7 +6,7 @@ Before assigning the [syslog Service](victoria-logs/app/service.yaml), reserve
 
 ## Rollout
 
-1. Allow Flux to reconcile VictoriaLogs and the Talos relay first. Check
+1. Allow Flux to reconcile the VictoriaMetrics stack and the Talos relay first. Check
    `kubectl -n observability rollout status daemonset/talos-logs-relay`.
    The relay listens on each node's loopback port 6050 and buffers up to
    256 MiB on the host while VictoriaLogs is unavailable.
@@ -17,37 +17,37 @@ Before assigning the [syslog Service](victoria-logs/app/service.yaml), reserve
    Confirm a new message arrives with the NAS hostname. The syslog listener
    uses Europe/Oslo for timestamps without a timezone.
 
-## VictoriaLogs migration
+## Log storage
 
-Before switching traffic, verify that the VLSingle claim is bound and
-`daemonset/vlagent-victoria-metrics` is ready on all five nodes. Forward
-port 9428 from `svc/vlsingle-victoria-metrics` in `observability` and run
-`_time:5m kubernetes.pod_name:* | stats by (kubernetes.pod_node_name) count()`
-in VMUI. Check for fresh logs from each node and compare timestamps and
-pod labels with the standalone backend.
-
-After switching, check the syslog Service endpoints against the VLSingle
-pod IP and verify fresh messages from each source below. For earlier logs,
-select `victoria-logs-history` in Grafana. The standalone backend keeps
-its original PVC and expires data after 90 days. Retire it and the history
-datasource once the last pre-cutover logs expire. Keep the syslog Service
-when removing the old HelmRelease.
-
-To roll back, revert the traffic switch and verify the standalone collector
-and TCP listener are ready again. Keep VLSingle available for logs written
-during the cutover.
+The [VictoriaMetrics stack](victoria-metrics/README.md) runs VLSingle
+and one VLAgent per node. The standalone VictoriaLogs release only serves
+`victoria-logs-history` in Grafana. Its last pre-cutover logs expire after
+90 days. Check for remaining entries after March 22, 2027 before retiring
+the release and history datasource. Keep the syslog Service and the
+VLSingle claim.
 
 ## Verification
 
 In [Grafana Explore](https://grafana.rodent.cc/explore), select `victoria-logs`.
-The existing anonymous Grafana viewer can query this source. Use these
-LogsQL filters to check the three inputs.
+The existing anonymous Grafana viewer can query this source. Check that
+`_time:5m kubernetes.pod_name:* | stats by (kubernetes.pod_node_name) count()`
+returns fresh logs from every node. Check the other inputs with these filters.
 
 | Source         | Query                            |
 | -------------- | -------------------------------- |
 | Talos services | `node:="node-1" talos-service:*` |
 | Kernel         | `node:="node-1" facility:*`      |
 | TrueNAS        | `hostname:="atlas"`              |
+
+If TrueNAS logs stop, check that the syslog Service still has IP `10.1.1.103`
+and its ready endpoint matches the VLSingle pod IP. Verify a fresh message
+from `atlas` after reconnecting.
+
+```sh
+kubectl -n observability get service victoria-logs-syslog
+kubectl -n observability get endpointslice -l kubernetes.io/service-name=victoria-logs-syslog
+kubectl -n observability get pods -l app.kubernetes.io/name=vlsingle -o wide
+```
 
 Check the DRM dashboard on the three GPU nodes during a Silo transcode.
 Use [Hubble](https://hubble.rodent.cc) for recent flows and the Hubble
