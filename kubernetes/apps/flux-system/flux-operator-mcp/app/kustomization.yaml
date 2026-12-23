@@ -5,6 +5,4 @@ kind: Kustomization
 resources:
   - ./clusterrole.yaml
   - ./clusterrolebinding.yaml
-  - ./externalsecret.yaml
   - ./helmrelease.yaml
-  - ./securitypolicy.yaml

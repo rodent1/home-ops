@@ -19,8 +19,7 @@ spec:
     rbac:
       create: false
     networkPolicy:
-      ingress:
-        namespaces: [network]
+      create: false
     httpRoute:
       enabled: true
       hostnames:
