@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: immich
+spec:
+  groups:
+    - name: immich.rules
+      rules:
+        - alert: ImmichJobFailures
+          expr: |-
+            sum by (namespace, job, immich_job) (
+              increase({namespace="selfhosted",job="immich",immich_job!=""}[1h])
+            ) >= 2
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Immich job {{ $labels.immich_job }} failed {{ $value | humanize }} times in the last hour
+        - alert: ImmichJobMetricsUnavailable
+          expr: |-
+            absent(up{namespace="selfhosted",job="immich",endpoint="metrics-ms"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Immich background worker metrics have been unavailable for 10 minutes
