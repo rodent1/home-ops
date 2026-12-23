@@ -27,4 +27,4 @@ spec:
   relabelings:
     - action: replace
       targetLabel: job
-      replacement: node-exporter
+      replacement: node-exporter-nas
