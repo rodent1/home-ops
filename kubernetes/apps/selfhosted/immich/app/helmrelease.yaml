@@ -149,6 +149,12 @@ spec:
           immich:
             app:
               - path: /cache
+      server-tmp:
+        type: emptyDir
+        advancedMounts:
+          immich:
+            app:
+              - path: /tmp
       ml-cache:
         type: persistentVolumeClaim
         suffix: ml-cache
