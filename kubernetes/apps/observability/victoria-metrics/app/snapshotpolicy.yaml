@@ -1,0 +1,67 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: vmsingle-victoria-metrics
+spec:
+  compression:
+    compressor: zstd
+  credentialProjection:
+    enabled: true
+  mover:
+    cache:
+      capacity: 15Gi
+      mode: Persistent
+      storageClassName: ceph-block
+    inheritSecurityContextFrom:
+      pvcConsumer:
+        container: vmsingle
+  repository:
+    kind: ClusterRepository
+    name: tank
+  retention:
+    keepLatest: 3
+    keepHourly: 24
+    keepDaily: 7
+    keepWeekly: 4
+  sources:
+    - pvc:
+        name: vmsingle-victoria-metrics
+  verification:
+    quick:
+      schedule:
+        cron: H 3 * * * # Every day at 3am
+  volumeSnapshotClassName: csi-ceph-blockpool
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: vlsingle-victoria-metrics
+spec:
+  compression:
+    compressor: zstd
+  credentialProjection:
+    enabled: true
+  mover:
+    cache:
+      capacity: 15Gi
+      mode: Persistent
+      storageClassName: ceph-block
+  repository:
+    kind: ClusterRepository
+    name: tank
+  retention:
+    keepLatest: 3
+    keepHourly: 24
+    keepDaily: 7
+    keepWeekly: 4
+  sources:
+    - pvc:
+        name: vlsingle-victoria-metrics
+  verification:
+    quick:
+      schedule:
+        cron: H 3 * * * # Every day at 3am
+  volumeSnapshotClassName: csi-ceph-blockpool

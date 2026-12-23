@@ -16,14 +16,14 @@ monitors, probes, scrape configs and rules from other charts.
 
 ## After an upgrade
 
-Check the HelmRelease and both backup Kustomizations. The Helm sync job
+Check the HelmRelease and its Kustomization. The Helm sync job
 fetches rules and dashboards on installation and upgrade. If a dashboard
 has empty panels, compare the datasource UID in the chart with the
 [Grafana datasource](../grafana/instance/grafanadatasource.yaml).
 
 ```sh
 kubectl -n observability get helmrelease victoria-metrics
-kubectl -n observability get kustomization victoria-metrics vmsingle-victoria-metrics-backup vlsingle-victoria-metrics-backup
+kubectl -n observability get kustomization victoria-metrics
 kubectl -n observability get daemonset
 kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429
 ```
@@ -43,10 +43,10 @@ kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429
 
 ## Kopiur backups
 
-The [backup Kustomizations](ks.yaml) apply the [shared policy](../../../components/kopiur/backup/snapshotpolicy.yaml)
-to the operator-managed claims. Each claim, policy, hourly schedule and
-restore share a name. The repository is `tank`. Check both the most recent
-run and the last successful verification.
+The [policies](app/snapshotpolicy.yaml) back up the operator-managed claims
+[daily](app/snapshotschedule.yaml) around 02:00. Each claim, policy, schedule
+and restore share a name. The repository is `tank`. Check both the most
+recent run and the last successful verification.
 
 ```sh
 kubectl -n observability get snapshotpolicies,snapshotschedules,snapshots.kopiur.home-operations.com
@@ -54,7 +54,7 @@ kubectl -n observability describe snapshotpolicy vmsingle-victoria-metrics
 kubectl -n observability describe snapshotpolicy vlsingle-victoria-metrics
 ```
 
-VMSingle creates private files. Its [mover settings](backup/kustomization.yaml)
+VMSingle creates private files. Its [mover settings](app/snapshotpolicy.yaml)
 inherit the container identity for backups and the recorded identity for
 restores. For permission errors, compare the snapshot's `status.recorded`
 with the workload's UID and GID.

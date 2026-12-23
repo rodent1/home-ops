@@ -14,40 +14,4 @@ spec:
     kind: ExternalArtifact
     name: victoria-metrics
   targetNamespace: observability
-  wait: true
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: vmsingle-victoria-metrics-backup
-spec:
-  interval: 1h
-  path: ./kubernetes/apps/observability/victoria-metrics/backup
-  postBuild:
-    substitute:
-      APP: vmsingle-victoria-metrics
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: victoria-metrics
-  targetNamespace: observability
-  wait: false
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: vlsingle-victoria-metrics-backup
-spec:
-  interval: 1h
-  path: ./kubernetes/components/kopiur/backup
-  postBuild:
-    substitute:
-      APP: vlsingle-victoria-metrics
-  prune: true
-  sourceRef:
-    kind: ExternalArtifact
-    name: victoria-metrics
-  targetNamespace: observability
   wait: false

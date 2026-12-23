@@ -8,8 +8,11 @@ resources:
   - ./helmrelease.yaml
   - ./vmrule.yaml
   - ./prometheusrule.yaml
+  - ./restore.yaml
   - ./scrapeconfig.yaml
   - ./service.yaml
+  - ./snapshotpolicy.yaml
+  - ./snapshotschedule.yaml
 configMapGenerator:
   - name: flux-metrics-configmap
     files:
