@@ -45,12 +45,6 @@ spec:
         memory: 128Mi
     serviceMonitor:
       enabled: true
-    # Keep untagged logs attributable during the rolling machine config change.
-    env:
-      - name: NODE_NAME
-        valueFrom:
-          fieldRef:
-            fieldPath: spec.nodeName
     hostVolumes: []
     storage:
       enabled: true
@@ -103,7 +97,6 @@ spec:
             call: strip_newline
           - name: modify
             match: talos
-            add: node ${NODE_NAME}
             hard_rename: talos-level level
         # syslogd puts its message in content, not msg.
         outputs:
