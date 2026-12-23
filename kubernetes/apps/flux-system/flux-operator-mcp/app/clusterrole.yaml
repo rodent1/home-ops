@@ -16,14 +16,23 @@ rules:
     resources: [storageclasses, volumeattachments]
     verbs: [get, list, watch]
   - apiGroups:
+      - actions.github.com
+      - barmancloud.cnpg.io
       - ceph.rook.io
+      - cert-manager.io
       - cilium.io
+      - external-secrets.io
+      - externaldns.k8s.io
+      - fluxcd.controlplane.io
       - gateway.envoyproxy.io
       - gateway.networking.k8s.io
+      - grafana.integreatly.org
       - kopiur.home-operations.com
       - monitoring.coreos.com
       - postgresql.cnpg.io
+      - resource.k8s.io
       - snapshot.storage.k8s.io
       - tuppr.home-operations.com
+      - volsync.backube
     resources: ["*"]
     verbs: [get, list, watch]
