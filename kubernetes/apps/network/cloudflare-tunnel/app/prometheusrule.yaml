@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cloudflare-tunnel-rules
+spec:
+  groups:
+    - name: cloudflare-tunnel.rules
+      rules:
+        - alert: CloudflareTunnelDown
+          expr: |-
+            (count(cloudflared_tunnel_ha_connections{job="cloudflare-tunnel"} > 0) or vector(0)) == 0
+          for: 5m
+          annotations:
+            summary: >-
+              No Cloudflare tunnel pods have active connections
+          labels:
+            severity: critical
+
+        - alert: CloudflareTunnelRedundancyLost
+          expr: |-
+            (count(cloudflared_tunnel_ha_connections{job="cloudflare-tunnel"} > 0) or vector(0)) == 1
+          for: 15m
+          annotations:
+            summary: >-
+              Only one Cloudflare tunnel pod has active connections
+          labels:
+            severity: warning

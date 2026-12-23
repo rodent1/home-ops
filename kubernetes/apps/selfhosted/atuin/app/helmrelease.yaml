@@ -23,6 +23,8 @@ spec:
               tag: 18.29.0@sha256:b489e06ee1b0273856e93ee82ff27060b62ee85f986f28b5f46f1bf237b29e93
             env:
               ATUIN_HOST: "0.0.0.0"
+              ATUIN_METRICS__ENABLE: "true"
+              ATUIN_METRICS__HOST: "0.0.0.0"
               ATUIN_PORT: &port 80
               ATUIN_OPEN_REGISTRATION: "true"
               ATUIN_DB_URI: sqlite:///config/atuin.db
@@ -73,6 +75,12 @@ spec:
         ports:
           http:
             port: *port
+          metrics:
+            port: 9001
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: metrics
     route:
       app:
         hostnames:

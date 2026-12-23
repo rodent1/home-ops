@@ -25,3 +25,26 @@ spec:
           annotations:
             summary: >-
               {{ $labels.device }} on {{ $labels.instance }} lost or regained its link in the last 15 minutes
+    - name: nas.rules
+      rules:
+        - alert: ZfsPoolMetricsMissing
+          expr: |-
+            absent(node_zfs_zpool_state{instance="tank.internal:9100", zpool="tank", state="online"})
+            or absent(node_zfs_zpool_state{instance="tank.internal:9100", zpool="cauldron", state="online"})
+            or absent(node_zfs_zpool_state{instance="tank.internal:9100", zpool="boot-pool", state="online"})
+          for: 15m
+          annotations:
+            summary: >-
+              No ZFS state for {{ $labels.zpool }} on {{ $labels.instance }}
+          labels:
+            severity: critical
+
+        - alert: NasSmartMetricsMissing
+          expr: |-
+            absent(smartctl_device_smart_status{instance="tank.internal:9633"})
+          for: 15m
+          annotations:
+            summary: >-
+              No SMART health data from {{ $labels.instance }}
+          labels:
+            severity: warning

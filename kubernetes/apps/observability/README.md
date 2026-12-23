@@ -53,6 +53,22 @@ Grafana dashboards for historical flow, drop, TCP and ICMP metrics.
 VMAlert rules cover receive errors and link changes on physical
 interfaces, plus stalled or dropped Talos log delivery.
 
+## NAS and LAN checks
+
+In Grafana Explore, check `node_zfs_zpool_state{instance="tank.internal:9100",state="online"}`.
+Expect a value of 1 for each of `boot-pool`, `cauldron` and `tank`. Update
+[`ZfsPoolMetricsMissing`](victoria-metrics/app/prometheusrule.yaml) when changing
+the pool inventory. The exporter reports dataset filesystem sizes, which
+do not measure total pool capacity.
+
+Check `probe_success{service="blackbox-exporter-lan"}` for the NAS
+[ICMP, NFS and S3 probes](blackbox-exporter/lan/probes.yaml).
+
+Gatus checks HTTPS availability for Grafana, VictoriaMetrics, Atuin and
+Pocket ID discovery in the [services group](gatus-sidecar/app/resources/config.yaml).
+The internal group checks for public DNS exposure. Home Assistant already
+has an availability check in the external group.
+
 ## UniFi SNMPv3 collection
 
 Before merging, reserve the five management addresses in the
@@ -77,6 +93,9 @@ In Grafana Explore, use `prometheus` to check that all five device targets are u
 Expect one result per device. Inspect missing devices for scrape errors or
 unsupported counters. The exporter's own metrics endpoint can stay healthy
 even when device polling fails.
+Update the expected device count in
+[`UniFiDeviceMetricsMissing`](snmp-exporter/app/prometheusrule.yaml) when
+adding or removing targets.
 
 After rotating credentials, wait for the ExternalSecret to sync and run
 `kubectl -n observability rollout restart deployment/snmp-exporter` to
