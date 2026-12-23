@@ -11,6 +11,8 @@ machine:
     destinations:
       - endpoint: tcp://127.0.0.1:6050/
         format: json_lines
+        extraTags:
+          node: {{ node }}
   token: {{ trustdinfo.token }}
 cluster:
   ca:
@@ -20,6 +22,10 @@ cluster:
     # Cilium owns the API VIP; bootstrap connects directly to a control-plane node.
     endpoint: https://k8s.internal:6443
   token: {{ secrets.bootstraptoken }}
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: {{ node }}
 ---
 apiVersion: v1alpha1
 kind: LinkAliasConfig
@@ -42,6 +48,7 @@ kind: ResolverConfig
 hostDNS:
   enabled: true
   forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info
   resolveMemberNames: true
 ---
 apiVersion: v1alpha1
@@ -78,6 +85,8 @@ apiVersion: v1alpha1
 kind: KmsgLogConfig
 name: talos-logs-relay
 url: tcp://127.0.0.1:6050/
+extraTags:
+  node: {{ node }}
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig
@@ -162,3 +171,4 @@ serviceSubnets:
 apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
+readinessCheck: true

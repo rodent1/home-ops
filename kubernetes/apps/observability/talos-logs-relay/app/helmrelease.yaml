@@ -45,7 +45,7 @@ spec:
         memory: 128Mi
     serviceMonitor:
       enabled: true
-    # Talos 1.14 cannot add node tags to KmsgLogConfig.
+    # Keep untagged logs attributable during the rolling machine config change.
     env:
       - name: NODE_NAME
         valueFrom:
@@ -103,7 +103,7 @@ spec:
             call: strip_newline
           - name: modify
             match: talos
-            set: node ${NODE_NAME}
+            add: node ${NODE_NAME}
             hard_rename: talos-level level
         # syslogd puts its message in content, not msg.
         outputs:
