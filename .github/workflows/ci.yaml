@@ -23,7 +23,7 @@ env:
   # renovate: datasource=github-releases depName=mitsuhiko/minijinja
   MINIJINJA_VERSION: "3.1.0"
   # renovate: datasource=custom.talos-factory depName=siderolabs/talos
-  TALOS_VERSION: v1.14.8
+  TALOS_VERSION: v1.15.0
 
 jobs:
   extract-images:
@@ -83,6 +83,8 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
+          # The mise mirror can cache a 404 for newly published Talos releases.
+          MISE_USE_VERSIONS_HOST: "false"
         run: mise exec "talosctl@${TALOS_VERSION}" -- talosctl --nodes "$NODE" image pull "$IMAGE"
 
   flate:
@@ -128,6 +130,8 @@ jobs:
       - name: Validate Talos Configs
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
+          # The mise mirror can cache a 404 for newly published Talos releases.
+          MISE_USE_VERSIONS_HOST: "false"
         run: mise run --tool "talosctl@${TALOS_VERSION}" --tool "github:mitsuhiko/minijinja@${MINIJINJA_VERSION}" //talos:validate
 
   zizmor:
