@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: home-assistant-mcp
+spec:
+  # The server has no client authentication. Envoy accepts the key as "Authorization: Bearer <key>".
+  apiKeyAuth:
+    credentialRefs:
+      - name: home-assistant-mcp-api-key-secret
+    extractFrom:
+      - headers:
+          - Authorization
+    sanitize: true
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: home-assistant-mcp
