@@ -8,8 +8,10 @@ spec:
   groups:
     - name: node.network
       rules:
+        # MetricsQL increase() counts a new series' first value as an increase from
+        # zero, so relabels and exporter rollouts would fire these alerts.
         - alert: NetworkReceiveErrors
-          expr: increase(node_network_receive_errs_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[1h]) > 0
+          expr: increase_prometheus(node_network_receive_errs_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[1h]) > 0
           labels:
             severity: warning
           annotations:
@@ -18,7 +20,7 @@ spec:
         - alert: NetworkLinkFlap
           # Ignore link negotiation during the first hour after a reboot.
           expr: |-
-            increase(node_network_carrier_changes_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[15m]) > 0
+            increase_prometheus(node_network_carrier_changes_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[15m]) > 0
             and on (instance) time() - node_boot_time_seconds{job=~"node-exporter(-nas)?"} > 3600
           labels:
             severity: critical
