@@ -15,7 +15,10 @@ spec:
   interval: 1h
   values:
     controller:
-      kind: CronJob
+      kind: Deployment
+    apiKey:
+      existingSecret: recyclarr-secret
+      existingSecretKey: RECYCLARR_API_KEY
     configs:
       existingConfigMap: recyclarr-configmap
     envFrom:
@@ -24,6 +27,18 @@ spec:
     persistence:
       state:
         existingClaim: recyclarr
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+    serviceMonitor:
+      enabled: true
+    prometheusRule:
+      enabled: true
+    grafanaDashboard:
+      enabled: true
+      grafanaOperator:
+        enabled: true
+        matchLabels:
+          dashboards: grafana
     resources:
       requests:
         cpu: 10m
