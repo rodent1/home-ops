@@ -184,6 +184,24 @@ spec:
           enabled: true
         persistentvolumesusage:
           enabled: true
+    # Keep the NAS (job node-exporter-nas) covered by the default node rules.
+    defaultRules:
+      groups:
+        node-exporter:
+          labelRewrites:
+            job:
+              match: node-exporter
+              value: node-exporter(-nas)?
+        node-exporter.rules:
+          labelRewrites:
+            job:
+              match: node-exporter
+              value: node-exporter(-nas)?
+        node-network:
+          labelRewrites:
+            job:
+              match: node-exporter
+              value: node-exporter(-nas)?
     prometheus-node-exporter:
       image:
         distroless: true

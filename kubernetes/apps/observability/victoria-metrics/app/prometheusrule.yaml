@@ -9,7 +9,7 @@ spec:
     - name: node.network
       rules:
         - alert: NetworkReceiveErrors
-          expr: increase(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+          expr: increase(node_network_receive_errs_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[1h]) > 0
           labels:
             severity: warning
           annotations:
@@ -18,8 +18,8 @@ spec:
         - alert: NetworkLinkFlap
           # Ignore link negotiation during the first hour after a reboot.
           expr: |-
-            increase(node_network_carrier_changes_total{job="node-exporter",device=~"en[op].+"}[15m]) > 0
-            and on (instance) time() - node_boot_time_seconds{job="node-exporter"} > 3600
+            increase(node_network_carrier_changes_total{job=~"node-exporter(-nas)?",device=~"en[op].+"}[15m]) > 0
+            and on (instance) time() - node_boot_time_seconds{job=~"node-exporter(-nas)?"} > 3600
           labels:
             severity: critical
           annotations:
