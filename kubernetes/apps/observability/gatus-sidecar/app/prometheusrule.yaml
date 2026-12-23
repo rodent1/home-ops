@@ -10,7 +10,7 @@ spec:
       rules:
         - alert: GatusEndpointDown
           expr: |-
-            gatus_results_endpoint_success{group=~"external|services"} == 0
+            gatus_results_endpoint_success{group=~"external|services|infrastructure"} == 0
           for: 5m
           annotations:
             summary: >-
@@ -25,5 +25,15 @@ spec:
           annotations:
             summary: >-
               The {{ $labels.name }} endpoint has a public DNS record and is exposed
+          labels:
+            severity: critical
+
+        - alert: GatusConnectivityDegraded
+          expr: |-
+            count(gatus_results_endpoint_success{group="connectivity"} == 0) >= 2
+          for: 5m
+          annotations:
+            summary: >-
+              At least two Internet connectivity checks are failing
           labels:
             severity: critical

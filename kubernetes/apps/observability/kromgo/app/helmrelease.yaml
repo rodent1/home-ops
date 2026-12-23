@@ -14,6 +14,9 @@ spec:
         tag: 0.16.4
   interval: 1h
   values:
+    monitoring:
+      serviceMonitor:
+        enabled: true
     config:
       prometheus: http://vmsingle-victoria-metrics.{{ .Release.Namespace }}.svc.cluster.local:8428
       badges:

@@ -39,3 +39,13 @@ spec:
               Cert manager hitting LetsEncrypt rate limits
           labels:
             severity: critical
+
+        - alert: CertManagerCertificateExpiring
+          expr: |-
+            certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 24 * 3600
+          for: 15m
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in less than 14 days
+          labels:
+            severity: warning

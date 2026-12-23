@@ -26,6 +26,46 @@ endpoints:
     conditions:
       - "[CONNECTED] == true"
 
+  - name: Grafana
+    group: services
+    url: https://grafana.rodent.cc/api/health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+    ui:
+      hide-hostname: true
+      hide-url: true
+
+  - name: VictoriaMetrics
+    group: services
+    url: https://prometheus.rodent.cc/health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+    ui:
+      hide-hostname: true
+      hide-url: true
+
+  - name: Atuin
+    group: services
+    url: https://atuin.rodent.cc/healthz
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+    ui:
+      hide-hostname: true
+      hide-url: true
+
+  - name: Pocket ID discovery
+    group: services
+    url: https://id.rodent.cc/.well-known/openid-configuration
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+    ui:
+      hide-hostname: true
+      hide-url: true
+
 metrics: true
 
 storage:

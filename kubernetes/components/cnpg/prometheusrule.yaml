@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ${APP}-postgres-rules
+spec:
+  groups:
+    - name: ${APP}-postgres.rules
+      rules:
+        - alert: PostgresMetricsMissing
+          expr: |-
+            absent(cnpg_collector_up{job=~".+/${APP}-postgres"} == 1)
+          for: 15m
+          annotations:
+            summary: >-
+              No working PostgreSQL collector for ${APP}-postgres
+          labels:
+            severity: critical
+            cluster_name: ${APP}-postgres
+
+        - alert: PostgresReplicaMissing
+          expr: |-
+            max by (namespace, job) (cnpg_pg_replication_streaming_replicas{job=~".+/${APP}-postgres"}) < 1
+          for: 15m
+          annotations:
+            summary: >-
+              ${APP}-postgres has no streaming replica
+          labels:
+            severity: warning
+
+        - alert: PostgresReplicationLag
+          expr: |-
+            cnpg_pg_replication_lag{job=~".+/${APP}-postgres"} > 300
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $labels.pod }} is more than five minutes behind the primary
+          labels:
+            severity: warning

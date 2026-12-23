@@ -41,6 +41,3 @@ spec:
         ui:
           hide-url: true
           hide-hostname: true
-        alerts:
-          - type: pushover
-            send-on-resolved: true

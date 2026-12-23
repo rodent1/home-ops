@@ -27,3 +27,15 @@ spec:
               Relay {{ $labels.pod }} cannot deliver the Talos logs of its node to VictoriaLogs
           labels:
             severity: critical
+
+        - alert: TalosLogRelaySilent
+          expr: |-
+            kube_pod_info{namespace="observability",pod=~"talos-logs-relay-.+"}
+            unless on (namespace, pod)
+            (increase(fluentbit_output_proc_records_total{job="talos-logs-relay",name="victorialogs"}[30m]) > 0)
+          for: 15m
+          annotations:
+            summary: >-
+              No Talos log delivery reported by {{ $labels.pod }} on {{ $labels.node }}
+          labels:
+            severity: warning
