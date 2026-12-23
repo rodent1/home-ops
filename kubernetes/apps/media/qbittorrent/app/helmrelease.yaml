@@ -56,7 +56,8 @@ spec:
                 cpu: 250m
                 memory: 2Gi
               limits:
-                memory: 4Gi
+                # Mostly NFS page cache, so seeding rereads less from the NAS.
+                memory: 12Gi
     defaultPodOptions:
       terminationGracePeriodSeconds: 300
       securityContext:
