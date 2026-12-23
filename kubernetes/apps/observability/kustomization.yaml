@@ -19,4 +19,5 @@ resources:
   - ./smartctl-exporter/ks.yaml
   - ./snmp-exporter/ks.yaml
   - ./talos-logs-relay/ks.yaml
+  - ./victoria-logs-mcp/ks.yaml
   - ./victoria-metrics/ks.yaml

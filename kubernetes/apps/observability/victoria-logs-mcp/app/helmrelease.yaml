@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      interval: 15m
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-mcp
+      ref:
+        tag: 0.3.0
+  interval: 1h
+  values:
+    vl:
+      entrypoint: http://vlsingle-victoria-metrics.observability.svc.cluster.local:9428
+    envFrom:
+      - secretRef:
+          name: victoria-logs-mcp-secret
+    podAnnotations:
+      secret.reloader.stakater.com/reload: victoria-logs-mcp-secret
+    route:
+      enabled: true
+      hostnames:
+        - victoria-logs-mcp.rodent.cc
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
+          sectionName: https
+    serviceAccount:
+      automount: false
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 256Mi
