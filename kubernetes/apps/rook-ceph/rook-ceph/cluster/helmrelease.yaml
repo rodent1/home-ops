@@ -105,6 +105,8 @@ spec:
           isDefault: true
           mountOptions:
             - discard
+            # CSI mounts bypass Talos's labeling of writable user volumes.
+            - context=system_u:object_r:ephemeral_t:s0
           parameters:
             compression_algorithm: zstd
             compression_mode: passive

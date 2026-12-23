@@ -41,6 +41,18 @@ spec:
         # Per-driver values override the resource fields retained in the live Driver CR.
         nodePlugin:
           priorityClassName: system-node-critical
+          # libselinux needs /etc/selinux/config or mount drops context= even
+          # with selinuxfs mounted. Talos doesn't ship this file.
+          volumes:
+            - volume:
+                name: selinux-config
+                configMap:
+                  name: ceph-csi-selinux
+              mount:
+                name: selinux-config
+                mountPath: /etc/selinux/config
+                subPath: config
+                readOnly: true
           resources:
             plugin:
               requests:
