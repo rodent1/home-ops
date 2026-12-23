@@ -15,12 +15,6 @@ machine:
           node: {{ node }}
   token: {{ trustdinfo.token }}
 cluster:
-  ca:
-    crt: {{ certs.k8s.crt }}
-  clusterName: main
-  controlPlane:
-    # Cilium owns the API VIP; bootstrap connects directly to a control-plane node.
-    endpoint: https://k8s.internal:6443
   token: {{ secrets.bootstraptoken }}
 ---
 apiVersion: v1alpha1
@@ -138,6 +132,12 @@ content: |
     discard_unpacked_layers = false
   [plugins."io.containerd.cri.v1.runtime"]
     device_ownership_from_security_context = true
+---
+apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: main
+# Cilium owns the API VIP. Bootstrap connects directly to a control-plane node.
+endpoint: https://k8s.internal:6443
 ---
 apiVersion: v1alpha1
 kind: KubeNodeConfig

@@ -5,29 +5,31 @@ machine:
   ca:
     crt: {{ certs.os.crt }}
     key: {{ certs.os.key }}
-cluster:
-  # ca merges as a unit; crt must be repeated alongside key
-  ca:
-    crt: {{ certs.k8s.crt }}
-    key: {{ certs.k8s.key }}
-  aggregatorCA:
-    crt: {{ certs.k8saggregator.crt }}
-    key: {{ certs.k8saggregator.key }}
-  etcd:
-    advertisedSubnets:
-      - 10.1.1.0/24
-    ca:
-      crt: {{ certs.etcd.crt }}
-      key: {{ certs.etcd.key }}
-    extraArgs:
-      listen-metrics-urls: http://0.0.0.0:2381
-  serviceAccount:
-    key: {{ certs.k8sserviceaccount.key }}
+---
+# The secrets bundle stores base64. These documents expect PEM.
+apiVersion: v1alpha1
+kind: EtcdCAConfig
+issuingCA:
+  cert: !!binary {{ certs.etcd.crt }}
+  key: !!binary {{ certs.etcd.key }}
+---
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 10.1.1.0/24
+extraArgs:
+  listen-metrics-urls: http://0.0.0.0:2381
 ---
 apiVersion: v1alpha1
 kind: KubeNodeConfig
 labels:
   node-role.kubernetes.io/control-plane: ""
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+issuingCA:
+  cert: !!binary {{ certs.k8s.crt }}
+  key: !!binary {{ certs.k8s.key }}
 ---
 apiVersion: v1alpha1
 kind: KubeAPIServerConfig
@@ -36,6 +38,12 @@ certExtraSANs:
 extraArgs:
   enable-aggregator-routing: "true"
 image: registry.k8s.io/kube-apiserver:v1.37.4
+---
+apiVersion: v1alpha1
+kind: KubeAggregatorCAConfig
+issuingCA:
+  cert: !!binary {{ certs.k8saggregator.crt }}
+  key: !!binary {{ certs.k8saggregator.key }}
 ---
 apiVersion: v1alpha1
 kind: KubeAuditPolicyConfig
@@ -114,6 +122,12 @@ config:
 extraArgs:
   bind-address: 0.0.0.0
 image: registry.k8s.io/kube-scheduler:v1.37.4
+---
+apiVersion: v1alpha1
+kind: KubeServiceAccountConfig
+issuer:
+  privateKey: !!binary {{ certs.k8sserviceaccount.key }}
+  issuerURL: https://k8s.internal:6443
 ---
 apiVersion: v1alpha1
 kind: KubeTalosAPIAccessConfig

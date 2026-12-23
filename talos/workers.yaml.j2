@@ -2,3 +2,8 @@ machine:
   type: worker
   features:
     trustdCheckExtKeyUsage: true
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+acceptedCAs:
+  - !!binary {{ certs.k8s.crt }}
