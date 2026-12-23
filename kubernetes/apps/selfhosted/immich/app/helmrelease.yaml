@@ -36,6 +36,7 @@ spec:
                     name: immich-postgres-app
                     key: uri
               REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
+              IMMICH_TELEMETRY_INCLUDE: api,job
               TZ: Europe/Oslo
             probes:
               startup:
@@ -114,13 +115,27 @@ spec:
           http:
             primary: true
             port: *port
-          metrics:
+          metrics-api:
             port: 8081
+          metrics-ms:
+            port: 8082
       machine-learning:
         controller: machine-learning
         ports:
           http:
             port: *mlPort
+    serviceMonitor:
+      server:
+        service:
+          identifier: server
+        endpoints:
+          - port: metrics-api
+          - port: metrics-ms
+            metricRelabelings:
+              # Immich embeds the job type in each counter name.
+              - sourceLabels: [__name__]
+                regex: immich_jobs_(.+)_failed_total
+                targetLabel: immich_job
     route:
       app:
         hostnames:
