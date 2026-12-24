@@ -1,8 +1,12 @@
 # Host and network observability
 
-Before assigning the [syslog Service](victoria-metrics/app/service.yaml), reserve
-`10.1.1.103` outside the DHCP pool. The load balancer accepts TCP 5140 from
-`tank.internal` (`10.1.1.15`). Keep this plaintext feed on the trusted LAN.
+Keep both [syslog Services](victoria-metrics/app/service.yaml) in the Cilium
+pool outside DHCP. Each plaintext feed has its own source allowlist.
+
+| Sender        | Destination           | Allowed source         |
+| ------------- | --------------------- | ---------------------- |
+| TrueNAS       | TCP `10.1.1.103:5140` | `10.1.1.15`            |
+| UniFi Network | UDP `10.1.1.104:5141` | `10.1.0.1`, `10.1.1.1` |
 
 ## Rollout
 
@@ -16,6 +20,28 @@ Before assigning the [syslog Service](victoria-metrics/app/service.yaml), reserv
 3. Set the TrueNAS remote syslog destination to `10.1.1.103:5140` over TCP.
    Confirm a new message arrives with the NAS hostname. The syslog listener
    uses Europe/Oslo for timestamps without a timezone.
+
+## UniFi SIEM export
+
+After Flux reconciles, check that the Service has the expected IP and a ready
+VLSingle endpoint on UDP 5141.
+
+```sh
+kubectl -n observability get service victoria-logs-unifi
+kubectl -n observability get endpointslice -l kubernetes.io/service-name=victoria-logs-unifi
+```
+
+In UniFi Network, open **Integration → System Logging / SIEM**, select
+**SIEM Server** and send CEF events to `10.1.1.104` on UDP port `5141`.
+Start with security, system, administrator and device events. Leave full
+traffic logging off. Anyone with Grafana viewer access can read the events,
+including client and administrator identifiers.
+
+Send a test event or sign in again. In Grafana Explore, query
+`_time:10m cef.device_vendor:="Ubiquiti" | stats by (cef.name) count()`
+against `victoria-logs`. If no events arrive, check the gateway source IP
+against the Service allowlist and verify UDP delivery. The NAS shipping
+alert excludes CEF events because UniFi can be quiet for long periods.
 
 ## Log storage
 

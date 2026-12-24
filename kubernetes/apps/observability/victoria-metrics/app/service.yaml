@@ -17,3 +17,24 @@ spec:
     - name: syslog-tcp
       port: 5140
       protocol: TCP
+---
+# Separate VIP because source ranges apply to every port on a Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-logs-unifi
+  annotations:
+    lbipam.cilium.io/ips: 10.1.1.104
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  loadBalancerSourceRanges:
+    - 10.1.0.1/32 # UDM Pro management address
+    - 10.1.1.1/32 # UDM Pro Servers interface
+  selector:
+    app.kubernetes.io/instance: victoria-metrics
+    app.kubernetes.io/name: vlsingle
+  ports:
+    - name: syslog-udp
+      port: 5141
+      protocol: UDP
