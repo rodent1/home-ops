@@ -286,6 +286,9 @@ spec:
           tcpListeners:
             - listenPort: 5140
               streamFields: '["hostname","app_name"]'
+          udpListeners:
+            - listenPort: 5141
+              streamFields: '["hostname","cef.device_vendor","cef.device_product","cef.device_event_class_id"]'
     vmsingle:
       route:
         enabled: true
