@@ -51,6 +51,10 @@ spec:
               # CNPG (barman) backs up the database and kopiur the PVC; the bundled
               # pg_dump 18 also refuses to dump our PostgreSQL 19 cluster
               SILO_BACKUP_ENABLED: "false"
+              SILO_AUDIOBOOKSHELF_ENABLED: "false"
+              # mDNS from the pod network never reaches the LAN
+              SILO_LAN_DISCOVERY: "false"
+              SILO_LOG_LEVEL: info
             probes:
               liveness: &probe
                 enabled: true
