@@ -48,7 +48,9 @@ spec:
               SILO_NET_TCP_CONGESTION: "off"
               SILO_NET_TCP_SEND_BUFFER: "off"
               SILO_HW_DEVICE: /dev/dri/renderD128
-              SILO_SKIP_BACKUP_BEFORE_MIGRATE: true
+              # CNPG (barman) backs up the database and kopiur the PVC; the bundled
+              # pg_dump 18 also refuses to dump our PostgreSQL 19 cluster
+              SILO_BACKUP_ENABLED: "false"
             probes:
               liveness: &probe
                 enabled: true
