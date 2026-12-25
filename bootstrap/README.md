@@ -18,6 +18,27 @@ changes.
 With the buckets in place, `mise run //bootstrap:cluster` rebuilds the cluster and
 Flux creates the databases and claims.
 
+## Ceph disks
+
+A rebuild creates a new, empty Ceph cluster. Rook then **wipes any OSD disk that
+belongs to another Ceph cluster**, without asking, because
+[`wipeDevicesFromOtherClusters`](../kubernetes/apps/rook-ceph/rook-ceph/cluster/helmrelease.yaml)
+is enabled. `mise run //talos:reset-node` leaves the Ceph disks alone, but the next
+bootstrap wipes them.
+
+The old volumes can't be recovered after that, so check that the buckets have recent
+backups first. These volumes have no backup and start empty:
+
+- Grafana. Its dashboards and data sources come from Git.
+- Gatus history.
+- Alertmanager silences and notification state. Silences in Git are recreated.
+- The Home Assistant and Immich machine learning caches.
+
+To keep the old disks, set `wipeDevicesFromOtherClusters: false` on `main` before
+bootstrapping. Rook won't use them for the new cluster. To bring the old cluster back
+instead, follow Rook's
+[disaster recovery guide](https://rook.io/docs/rook/latest-release/Troubleshooting/disaster-recovery/).
+
 ## App volumes
 
 The [Kopiur component](../kubernetes/components/kopiur/) fills a new claim from its
