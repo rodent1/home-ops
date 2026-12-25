@@ -71,7 +71,7 @@
       description: "Cloudnative-pg Postgres Group",
       groupName: "cnpg-postgres",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/cloudnative-pg/postgresql"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -195,30 +195,11 @@
       sourceUrl: "https://github.com/atuinsh/atuin",
     },
     {
-      description: "Point Donetick at its upstream changelog",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["donetick/donetick"],
-      sourceUrl: "https://github.com/donetick/donetick",
-    },
-    {
-      description: "Point Jellyfin image at its upstream changelog",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/jellyfin/jellyfin"],
-      sourceUrl: "https://github.com/jellyfin/jellyfin",
-    },
-    {
       description: "Point Dragonfly Operator chart at its upstream repository",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/dragonflydb/dragonfly-operator/helm/dragonfly-operator"],
       sourceUrl: "https://github.com/dragonflydb/dragonfly-operator",
       sourceDirectory: "charts/dragonfly-operator",
-    },
-    // Custom managers
-    {
-      description: "Silo - build-N tags compare numerically; each build is a patch update",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/silo-server/silo-server"],
-      versioning: "regex:^build-(?<patch>\\d+)$",
     },
   ],
 }
