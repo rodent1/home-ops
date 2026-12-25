@@ -46,7 +46,7 @@ metadata:
   name: immich
 spec:
   components:
-    - ../../../../components/zeroscaler
+    - ../../../../components/kopiur
   dependsOn:
     - name: immich-database
     - name: dragonfly-cluster
@@ -58,9 +58,12 @@ spec:
   postBuild:
     substitute:
       APP: immich
+      KOPIUR_CAPACITY: 100Gi
+      # The database may already reference originals when restoring the library.
+      KOPIUR_ON_MISSING_SNAPSHOT: Fail
   prune: true
   sourceRef:
     kind: ExternalArtifact
     name: immich
   targetNamespace: selfhosted
-  wait: true
+  wait: false

@@ -150,14 +150,12 @@ spec:
                 port: *port
     persistence:
       media:
-        type: nfs
-        server: tank.internal
-        path: /mnt/tank/Photos
+        type: persistentVolumeClaim
+        existingClaim: "{{ .Release.Name }}"
         advancedMounts:
           immich:
             app:
               - path: /usr/src/app/upload
-                subPath: Immich
       server-cache:
         type: emptyDir
         advancedMounts:
