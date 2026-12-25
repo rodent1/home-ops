@@ -16,8 +16,6 @@ spec:
       reporting_enabled: "false"
     auth:
       disable_login_form: "false"
-    auth.anonymous:
-      enabled: "true"
     log:
       mode: console
     metrics:
