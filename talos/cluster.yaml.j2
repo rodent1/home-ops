@@ -133,6 +133,14 @@ content: |
   [plugins."io.containerd.cri.v1.runtime"]
     device_ownership_from_security_context = true
 ---
+# Talos 1.15 deletes the mirror config Spegel writes itself. This points
+# containerd at Spegel's NodePort. Pulls fall back to the upstream registry.
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: "*"
+endpoints:
+  - url: http://127.0.0.1:30020
+---
 apiVersion: v1alpha1
 kind: KubeClusterConfig
 clusterName: main
