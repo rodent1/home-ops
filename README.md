@@ -30,6 +30,15 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 
 </div>
 
+## Documentation
+
+- [Restoring backups](bootstrap/README.md)
+- [Network and NAS dependencies](docs/external-dependencies.md)
+- [Cilium BGP with UniFi](kubernetes/apps/kube-system/cilium/README.md)
+- [Host and network observability](kubernetes/apps/observability/README.md)
+- [VictoriaMetrics operations](kubernetes/apps/observability/victoria-metrics/README.md)
+- [UniFi Network MCP](kubernetes/apps/network/unifi-mcp/README.md)
+
 <div align="center">
 
 [![flux-cluster-template](https://img.shields.io/badge/upstream-flux--cluster--template-blue.svg)](https://github.com/onedr0p/flux-cluster-template)

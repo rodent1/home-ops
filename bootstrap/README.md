@@ -1,11 +1,45 @@
-# Restoring per-app PostgreSQL databases
+# Restoring backups
+
+Databases and app volumes restore from S3 on the NAS when their cluster or claim
+is created. If the NAS is lost, [recover the S3 buckets](#recovering-the-buckets-from-r2)
+before bootstrapping, or apps can start with empty volumes.
+
+| Data                 | NAS bucket | To the NAS                 | To R2       |
+| -------------------- | ---------- | -------------------------- | ----------- |
+| PostgreSQL databases | `postgres` | Daily, with continuous WAL | Daily 03:15 |
+| App volumes          | `kopiur`   | Hourly                     | Daily 05:30 |
+
+VictoriaMetrics and VictoriaLogs volumes are backed up
+[daily](../kubernetes/apps/observability/victoria-metrics/README.md#kopiur-backups)
+instead. TrueNAS copies both buckets to R2 with Restic, encrypted, and keeps 14
+daily versions. Times are Europe/Oslo. Restoring from R2 can lose up to a day of
+changes.
+
+With the buckets in place, `mise run //bootstrap:cluster` rebuilds the cluster and
+Flux creates the databases and claims.
+
+## App volumes
+
+The [Kopiur component](../kubernetes/components/kopiur/) fills a new claim from its
+latest snapshot in the `tank` repository. It never changes a claim that already
+exists.
+
+If no snapshot is found, the app starts with an empty volume. Immich sets
+`KOPIUR_ON_MISSING_SNAPSHOT: Fail` instead, because its database may refer to files
+that only exist in the backup. To start Immich empty on purpose, change it to
+`Continue` in its [Flux Kustomization](../kubernetes/apps/selfhosted/immich/ks.yaml).
+
+To test a restore without touching the live claim, follow the
+[recovery drill](../kubernetes/apps/observability/victoria-metrics/README.md#test-recovery).
+
+## PostgreSQL databases
 
 The [CNPG component](../kubernetes/components/cnpg/) restores the latest base
 backup and replays archived WAL from `s3://postgres/${APP}/pg${CNPG_MAJOR}/`.
 Bootstrap runs only when creating a cluster. If the archive has no usable
 backup, recovery fails.
 
-## Replacing a cluster
+### Replacing a cluster
 
 For a planned rebuild, stop application writes, run `SELECT pg_switch_wal();`
 on the primary and verify the last WAL segment reached the archive.
@@ -15,7 +49,7 @@ Fence the old cluster before starting its replacement. Recovery sets
 to the same archive. Two writers can corrupt it. Use a separate destination
 for clones and restore drills.
 
-## Creating an empty database
+### Creating an empty database
 
 1. Confirm the archive path is unused. In the app's database Flux Kustomization,
    add the temporary component after the base component.
@@ -35,3 +69,28 @@ for clones and restore drills.
 
 Leaving `cnpg/initdb` enabled on a rebuild creates an empty database. Its
 empty-archive check protects existing backups from being overwritten.
+
+## Recovering the buckets from R2
+
+The repository passwords and recovery notes are in the `restic-r2` 1Password item.
+Recovery needs only R2 and 1Password, not the old NAS.
+
+1. Keep the cluster from writing to the buckets until recovery is finished.
+2. Restore the latest snapshot of each Restic repository to a temporary directory.
+   TrueNAS backs up from a ZFS snapshot, so the files are under
+   `/mnt/cauldron/<bucket>/.zfs/snapshot/<name>/s3data`.
+3. Create empty `postgres` and `kopiur` buckets on the new S3 server and upload the
+   contents of each `s3data` directory through the S3 API. Don't copy the files into
+   the TrueNAS dataset, because its S3 service keeps its own metadata.
+4. Point `tank.internal` at the server and update the `truenas-s3` 1Password item with
+   its access key. If the endpoint changes, also update the
+   [ObjectStore](../kubernetes/components/cnpg/objectstore.yaml) and
+   [ClusterRepository](../kubernetes/apps/kopiur-system/kopiur/repository/clusterrepository.yaml).
+5. Check that the `kopiur` repository lists snapshots, then bootstrap the cluster.
+
+Kopia can't open the restored `kopiur` files as a filesystem repository, because it
+names files differently there than in S3.
+
+On 25 December 2026, both Restic repositories passed an integrity check and sample
+files matched the originals. The recovered Kopia catalog opened and listed its
+snapshots. A full rebuild from R2 hasn't been tested.

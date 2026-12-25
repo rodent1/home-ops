@@ -11,32 +11,32 @@ pool outside DHCP. Each plaintext feed has its own source allowlist.
 The gateway sends from its Servers interface, `10.1.1.1`. Switches and APs send
 their own device logs directly from the Base network, `10.1.0.0/24`.
 
-## Rollout
+The NAS, SNMP and UniFi feeds also depend on
+[firewall policies and a NAS route](../../../docs/external-dependencies.md) outside
+this repository.
 
-1. Allow Flux to reconcile the VictoriaMetrics stack and the Talos relay first. Check
-   `kubectl -n observability rollout status daemonset/talos-logs-relay`.
-   The relay listens on each node's loopback port 6050 and buffers up to
-   256 MiB on the host while VictoriaLogs is unavailable.
-2. Apply the [Talos configuration](../../../talos/cluster.yaml.j2) one node
-   at a time. Check the first node's kernel and service messages before
-   proceeding. To retire the relay, remove the Talos destinations first.
-3. Set the TrueNAS remote syslog destination to `10.1.1.103:5140` over TCP.
-   Confirm a new message arrives with the NAS hostname. The syslog listener
-   uses Europe/Oslo for timestamps without a timezone.
+## Talos and NAS logs
+
+[Talos](../../../talos/cluster.yaml.j2) sends kernel and service logs to a relay on
+each node's loopback port 6050. The relay buffers up to 256 MiB on the host while
+VictoriaLogs is unavailable. When changing the log destinations, apply the Talos
+configuration one node at a time and check the first node's messages before
+proceeding. To retire the relay, remove the Talos destinations first.
+
+TrueNAS sends remote syslog to `10.1.1.103:5140` over TCP. The syslog listener uses
+Europe/Oslo for timestamps without a timezone.
 
 ## UniFi SIEM export
 
-After Flux reconciles, check that the Service has the expected IP and a ready
-VLSingle endpoint on UDP 5141.
+The Service should have the expected IP and a ready VLSingle endpoint on UDP 5141.
 
 ```sh
 kubectl -n observability get service victoria-logs-unifi
 kubectl -n observability get endpointslice -l kubernetes.io/service-name=victoria-logs-unifi
 ```
 
-In UniFi Network, open **Integration → System Logging / SIEM**, select
-**SIEM Server** and send CEF events to `10.1.1.104` on UDP port `5141`.
-Start with security, system, administrator and device events. Leave full
+In UniFi Network, **Integration → System Logging / SIEM** has **SIEM Server**
+selected and sends CEF events to `10.1.1.104` on UDP port `5141`. Leave full
 traffic logging off. Anyone with Grafana viewer access can read the events,
 including client and administrator identifiers.
 
@@ -67,8 +67,9 @@ returns fresh logs from every node. Check the other inputs with these filters.
 | TrueNAS        | `hostname:="atlas"`              |
 
 If TrueNAS logs stop, check that the syslog Service still has IP `10.1.1.103`
-and its ready endpoint matches the VLSingle pod IP. Verify a fresh message
-from `atlas` after reconnecting.
+and its ready endpoint matches the VLSingle pod IP. Then check the NAS
+[static route](../../../docs/external-dependencies.md#nas) and the Servers to
+Servers firewall policy. Verify a fresh message from `atlas` after reconnecting.
 
 ```sh
 kubectl -n observability get service victoria-logs-syslog
@@ -103,17 +104,17 @@ has an availability check in the external group.
 
 ## UniFi SNMPv3 collection
 
-Before merging, reserve the five management addresses in the
-[exporter targets](snmp-exporter/app/helmrelease.yaml). Allow UDP 161 from
-the cluster's monitoring egress addresses to those devices, including the
-gateway's LAN address. Check which source addresses reach UniFi after NAT.
+The [exporter targets](snmp-exporter/app/helmrelease.yaml) are the gateway, two
+switches and two access points. Each needs a fixed address, and UniFi must allow
+UDP 161 from the Servers zone to the Base network. The Enterprise 8 PoE switch isn't
+a target because it doesn't support SNMPv3.
 
-Create the `snmp-exporter` item in 1Password with `SNMP_USERNAME` and
-`SNMP_PASSWORD`. Enable only SNMPv3 in UniFi Network under CyberSecure →
-Traffic Logging and use the same credentials. The exporter uses UniFi's
-single password for both SHA authentication and AES privacy.
+The `snmp-exporter` item in 1Password holds `SNMP_USERNAME` and `SNMP_PASSWORD`.
+They must match the SNMPv3 credentials in UniFi Network under CyberSecure →
+Traffic Logging. Leave SNMPv1 and v2c off. The exporter uses UniFi's single
+password for both SHA authentication and AES privacy.
 
-After Flux reconciles, check the ExternalSecret and Deployment.
+Check the ExternalSecret and Deployment after changing either.
 
 ```sh
 kubectl -n observability get externalsecret snmp-exporter

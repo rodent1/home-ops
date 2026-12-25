@@ -1,6 +1,12 @@
-## Update: As of UnifiOS 4.1, you just need to upload a config file to the UDM Pro web ui and then configure BGP in cilium.
+# Cilium BGP with UniFi
 
-### BGP Config file
+Cilium announces LoadBalancer addresses to the UniFi gateway over BGP. The gateway
+uses AS 64513 and the nodes use AS 64514.
+
+## Gateway configuration
+
+Upload this FRR configuration as the BGP configuration in UniFi Network. Add a
+`neighbor` line for each new node.
 
 ```conf
 # FRRouting Configuration
@@ -27,6 +33,27 @@ router bgp 64513
     neighbor k8s soft-reconfiguration inbound
 ```
 
-### CiliumBGPPeeringPolicy config file
+## Cilium configuration
 
-[l3.yaml](./config/l3.yaml)
+[networking.yaml](app/networking.yaml) holds the other side of the peering.
+
+| Resource                   | Purpose                                         |
+| -------------------------- | ----------------------------------------------- |
+| `CiliumLoadBalancerIPPool` | Addresses available to LoadBalancer Services    |
+| `CiliumBGPClusterConfig`   | Peers every node with the gateway at `10.1.1.1` |
+| `CiliumBGPPeerConfig`      | Session timers and address family               |
+| `CiliumBGPAdvertisement`   | Announces the LoadBalancer IP of every Service  |
+
+The pool must stay clear of hosts and the UniFi DHCP range. See the
+[address plan](../../../../docs/external-dependencies.md#servers-network) before
+changing it.
+
+## Verification
+
+Every node should show an established session. The gateway should list a BGP route
+for each LoadBalancer address.
+
+```sh
+kubectl get ciliumbgpnodeconfigs -o yaml | grep peeringState
+kubectl get services -A --field-selector spec.type=LoadBalancer
+```
