@@ -202,6 +202,19 @@ spec:
             job:
               match: node-exporter
               value: node-exporter(-nas)?
+      rules:
+        # Linux counts the ZFS ARC as used memory. Treat everything above its minimum
+        # size as available. Hosts without ZFS keep the upstream calculation.
+        NodeMemoryHighUtilization:
+          spec:
+            expr: |-
+              100 - 100 * (
+                node_memory_MemAvailable_bytes{job=~"node-exporter(-nas)?"}
+                + (
+                  clamp_min(node_zfs_arc_size{job=~"node-exporter(-nas)?"} - node_zfs_arc_c_min{job=~"node-exporter(-nas)?"}, 0)
+                  or 0 * node_memory_MemAvailable_bytes{job=~"node-exporter(-nas)?"}
+                )
+              ) / node_memory_MemTotal_bytes{job=~"node-exporter(-nas)?"} > 90
     prometheus-node-exporter:
       image:
         distroless: true
