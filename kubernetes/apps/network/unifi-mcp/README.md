@@ -22,7 +22,7 @@ openssl s_client -connect unifi.internal:443 -servername unifi.internal </dev/nu
     openssl x509 -noout -fingerprint -sha256
 ```
 
-The [server](https://github.com/sirkirby/unifi-mcp/tree/network/v0.60.0/apps/network)
+The [server](https://github.com/sirkirby/unifi-mcp/tree/main/apps/network)
 uses API-key inventory reads. Session-only tools and the live event feed
 are unavailable. Create, update and delete policies are disabled. To verify
 the connection, list devices and compare the AP inventory with UniFi.

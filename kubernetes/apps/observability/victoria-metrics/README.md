@@ -34,7 +34,8 @@ kubectl -n observability port-forward service/vmagent-victoria-metrics 8429:8429
 - In Grafana Explore, select `prometheus`. Check `gotk_resource_info` for Flux
   resources and `max_over_time(probe_success{job="nfs_probe"}[1m])` for a
   single healthy series. While the NAS is available, `kubectl get hpa -A`
-  should show `1/1` for all eight NFS-dependent workloads.
+  should show `1/1` for every workload using the
+  [zeroscaler component](../../../components/zeroscaler/).
 - Check VMAlert's `/api/v1/rules` on port 8080 for evaluation errors. Check
   the [declarative silences](../silence-operator/silences/silences.yaml)
   in [Alertmanager](https://alertmanager.rodent.cc), Watchdog delivery,
