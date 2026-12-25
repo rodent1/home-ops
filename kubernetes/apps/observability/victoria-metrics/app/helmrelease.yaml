@@ -93,9 +93,11 @@ spec:
               matchers: ['alertname="InfoInhibitor"']
             - receiver: heartbeat
               matchers: ['alertname="Watchdog"']
-              group_interval: 2m
+              # Sends every group_interval. repeat_interval must be shorter, or
+              # Alertmanager skips to the next group_interval.
+              group_interval: 2m30s
               group_wait: 0s
-              repeat_interval: 2m30s
+              repeat_interval: 2m
             - receiver: pushover
               matchers: ['severity="critical"']
         inhibit_rules:
