@@ -90,6 +90,9 @@ Expect a value of 1 for each of `boot-pool`, `cauldron` and `tank`. Update
 the pool inventory. The exporter reports dataset filesystem sizes, which
 do not measure total pool capacity.
 
+`NasBootPoolLowSpace` warns when the boot pool has less than 15 GiB free. Remove
+old boot environments in TrueNAS under **System → Boot**, but keep the active one.
+
 Check `probe_success{service="blackbox-exporter-lan"}` for the NAS
 [ICMP, NFS and S3 probes](blackbox-exporter/lan/probes.yaml).
 

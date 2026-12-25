@@ -41,6 +41,18 @@ spec:
           labels:
             severity: critical
 
+        - alert: NasBootPoolLowSpace
+          # The root dataset has no quota, so its available space is the pool's.
+          # Some other boot-pool datasets do, and a ratio would use the dataset size.
+          expr: |-
+            node_filesystem_avail_bytes{instance="tank.internal:9100", device=~"boot-pool/ROOT/.+", mountpoint="/"} < 15 * 2^30
+          for: 15m
+          annotations:
+            summary: >-
+              The boot pool on {{ $labels.instance }} has {{ $value | humanize1024 }}B free. Check for old boot environments
+          labels:
+            severity: warning
+
         - alert: NasSmartMetricsMissing
           expr: |-
             absent(smartctl_device_smart_status{instance="tank.internal:9633"})
