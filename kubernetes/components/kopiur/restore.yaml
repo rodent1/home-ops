@@ -8,7 +8,7 @@ spec:
   credentialProjection:
     enabled: true
   policy:
-    onMissingSnapshot: Continue
+    onMissingSnapshot: ${KOPIUR_ON_MISSING_SNAPSHOT:=Continue}
   source:
     fromPolicy:
       name: ${APP}
