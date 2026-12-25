@@ -18,4 +18,5 @@ spec:
       enabled: true
     spegel:
       containerdSock: /run/containerd/containerd.sock
+      containerdMirrorAdd: false # Talos sets the mirror in talos/cluster.yaml.j2
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
