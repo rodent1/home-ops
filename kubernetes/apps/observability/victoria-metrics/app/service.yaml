@@ -29,7 +29,7 @@ spec:
   type: LoadBalancer
   allocateLoadBalancerNodePorts: false
   loadBalancerSourceRanges:
-    - 10.1.0.1/32 # UDM Pro management address
+    - 10.1.0.0/24 # Base network: UDM Pro, switches and APs send their own logs
     - 10.1.1.1/32 # UDM Pro Servers interface
   selector:
     app.kubernetes.io/instance: victoria-metrics

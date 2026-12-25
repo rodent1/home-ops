@@ -3,10 +3,13 @@
 Keep both [syslog Services](victoria-metrics/app/service.yaml) in the Cilium
 pool outside DHCP. Each plaintext feed has its own source allowlist.
 
-| Sender        | Destination           | Allowed source         |
-| ------------- | --------------------- | ---------------------- |
-| TrueNAS       | TCP `10.1.1.103:5140` | `10.1.1.15`            |
-| UniFi Network | UDP `10.1.1.104:5141` | `10.1.0.1`, `10.1.1.1` |
+| Sender        | Destination           | Allowed source            |
+| ------------- | --------------------- | ------------------------- |
+| TrueNAS       | TCP `10.1.1.103:5140` | `10.1.1.15`               |
+| UniFi Network | UDP `10.1.1.104:5141` | `10.1.0.0/24`, `10.1.1.1` |
+
+The gateway sends from its Servers interface, `10.1.1.1`. Switches and APs send
+their own device logs directly from the Base network, `10.1.0.0/24`.
 
 ## Rollout
 
@@ -39,7 +42,7 @@ including client and administrator identifiers.
 
 Send a test event or sign in again. In Grafana Explore, query
 `_time:10m cef.device_vendor:="Ubiquiti" | stats by (cef.name) count()`
-against `victoria-logs`. If no events arrive, check the gateway source IP
+against `victoria-logs`. If no events arrive, check the sender's source IP
 against the Service allowlist and verify UDP delivery. The NAS shipping
 alert excludes CEF events because UniFi can be quiet for long periods.
 
