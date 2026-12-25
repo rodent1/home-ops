@@ -37,8 +37,9 @@ kubectl -n observability get endpointslice -l kubernetes.io/service-name=victori
 
 In UniFi Network, **Integration → System Logging / SIEM** has **SIEM Server**
 selected and sends CEF events to `10.1.1.104` on UDP port `5141`. Leave full
-traffic logging off. Anyone with Grafana viewer access can read the events,
-including client and administrator identifiers.
+traffic logging off. The events include client and administrator identifiers.
+Anyone who can sign in to Grafana or reach `vlogs.rodent.cc` on the internal
+gateway can read them.
 
 Send a test event or sign in again. In Grafana Explore, query
 `_time:10m cef.device_vendor:="Ubiquiti" | stats by (cef.name) count()`
@@ -55,8 +56,8 @@ storage limit.
 
 ## Verification
 
-In [Grafana Explore](https://grafana.rodent.cc/explore), select `victoria-logs`.
-The existing anonymous Grafana viewer can query this source. Check that
+Sign in to [Grafana Explore](https://grafana.rodent.cc/explore) and select
+`victoria-logs`. Check that
 `_time:5m kubernetes.pod_name:* | stats by (kubernetes.pod_node_name) count()`
 returns fresh logs from every node. Check the other inputs with these filters.
 
