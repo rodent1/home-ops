@@ -37,6 +37,12 @@ spec:
                     key: uri
               REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
               IMMICH_TELEMETRY_INCLUDE: api,job
+              IMMICH_CONFIG_OAUTH_ENABLED: "true"
+              IMMICH_CONFIG_OAUTH_ISSUER_URL: https://id.rodent.cc/.well-known/openid-configuration
+              IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Login with Pocket ID
+              IMMICH_CONFIG_OAUTH_AUTO_LAUNCH: "true"
+              IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "false"
+              IMMICH_CONFIG_PASSWORD_LOGIN_ENABLED: "false"
               TZ: Europe/Oslo
             probes:
               startup:
