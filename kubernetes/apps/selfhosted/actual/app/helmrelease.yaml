@@ -23,6 +23,12 @@ spec:
             image:
               repository: ghcr.io/actualbudget/actual-server
               tag: 26.12.0
+            env:
+              ACTUAL_OPENID_DISCOVERY_URL: https://id.rodent.cc/.well-known/openid-configuration
+              ACTUAL_OPENID_SERVER_HOSTNAME: https://actual.rodent.cc
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
             resources:
               requests:
                 cpu: 10m
