@@ -50,6 +50,7 @@ usage = 'arg "[lb]" default="cilium"'
 run = '''
 mise run //:log info "Running stage..." stage "$MISE_TASK_NAME"
 controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+umask 077
 if ! talosctl kubeconfig -n "$controller" -f --force-context-name main "$MISE_MONOREPO_ROOT"; then
     mise run //:log fatal "Failed to fetch kubeconfig" stage "$MISE_TASK_NAME"
 fi
@@ -58,6 +59,7 @@ if [[ "$usage_lb" != "cilium" ]]; then
         mise run //:log fatal "Failed to set kubectl cluster server address" stage "$MISE_TASK_NAME"
     fi
 fi
+chmod 600 "$MISE_MONOREPO_ROOT/kubeconfig"
 '''
 
 [tasks.base]
