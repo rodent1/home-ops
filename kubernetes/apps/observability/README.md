@@ -44,8 +44,13 @@ gateway can read them.
 Send a test event or sign in again. In Grafana Explore, query
 `_time:10m cef.device_vendor:="Ubiquiti" | stats by (cef.name) count()`
 against `victoria-logs`. If no events arrive, check the sender's source IP
-against the Service allowlist and verify UDP delivery. The NAS shipping
-alert excludes CEF events because UniFi can be quiet for long periods.
+against the Service allowlist and verify UDP delivery.
+
+The [syslog alerts](victoria-metrics/app/vmrule.yaml) exclude CEF events and
+require logs in at least 12 distinct hours across the silence window and the
+preceding week. UniFi switches (hostnames starting with `US-` or `USW`) can
+go hours without an event, so they alert after 24 hours of silence. Other
+hosts alert after roughly 2–3 hours.
 
 ## Log storage
 
