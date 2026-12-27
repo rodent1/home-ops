@@ -12,7 +12,7 @@ spec:
       rules:
         - alert: SyslogNotShipping
           expr: >-
-            _time:7d3h {hostname=~".+"} -cef.version:*
+            _time:7d3h {hostname=~".+",hostname!~"(US-|USW).*"} -cef.version:*
             | stats by (hostname, _time:1h) count() lines
             | stats by (hostname) count() active_hours, count() if (_time:3h) recent_hours
             | filter active_hours:>=12 recent_hours:=0
@@ -20,5 +20,19 @@ spec:
           annotations:
             summary: >-
               {{ $labels.hostname }} sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            severity: critical
+        # Switches can go hours without an event. Check the original timestamps
+        # before hourly bucketing so the silence window is a full day.
+        - alert: UniFiSwitchSyslogNotShipping
+          expr: >-
+            _time:8d {hostname=~"(US-|USW).*"} -cef.version:*
+            | stats by (hostname, _time:1h) count() if (_time:24h) recent
+            | stats by (hostname) count() active_hours, sum(recent) recent_lines
+            | filter active_hours:>=12 recent_lines:=0
+            | fields hostname, recent_lines
+          annotations:
+            summary: >-
+              {{ $labels.hostname }} sent no syslog to VictoriaLogs for at least 24 hours
           labels:
             severity: critical
