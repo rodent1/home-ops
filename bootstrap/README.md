@@ -12,11 +12,13 @@ before bootstrapping, or apps can start with empty volumes.
 VictoriaMetrics and VictoriaLogs volumes are backed up
 [daily](../kubernetes/apps/observability/victoria-metrics/README.md#kopiur-backups)
 instead. TrueNAS copies both buckets to R2 with Restic, encrypted, and keeps 14
-daily versions. Times are Europe/Oslo. Restoring from R2 can lose up to a day of
-changes.
+daily versions. Times are Europe/Oslo. Just before the 05:30 copy, the latest
+VictoriaMetrics and VictoriaLogs snapshots in R2 can be over 27 hours old.
 
-With the buckets in place, `mise run //bootstrap:cluster` rebuilds the cluster and
-Flux creates the databases and claims.
+On a fresh checkout, sign in to the 1Password CLI and run
+`mise run //talos:gen-talosconfig`. After checking the buckets and reviewing the
+[Ceph disk wipe](#ceph-disks), run `mise run //bootstrap:cluster`. Flux creates
+the databases and claims.
 
 ## Ceph disks
 
@@ -45,10 +47,15 @@ The [Kopiur component](../kubernetes/components/kopiur/) fills a new claim from 
 latest snapshot in the `tank` repository. It never changes a claim that already
 exists.
 
-If no snapshot is found, the app starts with an empty volume. Immich sets
-`KOPIUR_ON_MISSING_SNAPSHOT: Fail` instead, because its database may refer to files
-that only exist in the backup. To start Immich empty on purpose, change it to
-`Continue` in its [Flux Kustomization](../kubernetes/apps/selfhosted/immich/ks.yaml).
+Without a snapshot, most apps start with an empty volume.
+[Immich](../kubernetes/apps/selfhosted/immich/ks.yaml) sets
+`KOPIUR_ON_MISSING_SNAPSHOT: Fail`. Keep it enabled. `Continue` would allow an
+empty library alongside a restored database.
+
+For a planned rebuild, stop Immich writes before taking a final library snapshot
+and [archiving the last WAL segment](#replacing-a-cluster). After a failure,
+check that the restored library contains the originals referenced by the
+database before allowing writes.
 
 To test a restore without touching the live claim, follow the
 [recovery drill](../kubernetes/apps/observability/victoria-metrics/README.md#test-recovery).
@@ -93,8 +100,9 @@ empty-archive check protects existing backups from being overwritten.
 
 ## Recovering the buckets from R2
 
-The repository passwords and recovery notes are in the `restic-r2` 1Password item.
-Recovery needs only R2 and 1Password, not the old NAS.
+Recovery needs only R2 and 1Password. The `restic-r2` item holds the Restic
+passwords and recovery notes. Use `KOPIA_PASSWORD` from the `kopiur` item to
+open the recovered Kopia repository.
 
 1. Keep the cluster from writing to the buckets until recovery is finished.
 2. Restore the latest snapshot of each Restic repository to a temporary directory.

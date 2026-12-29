@@ -17,6 +17,9 @@ Nodes, the NAS and LoadBalancer Services share `10.1.1.0/24`.
 | `10.1.1.50` to `10.1.1.99`   | UniFi dynamic DHCP range      |
 | `10.1.1.100` to `10.1.1.254` | LoadBalancer Services         |
 
+Maintain two DNS records manually in UniFi. Point `unifi.internal` at the gateway
+(`10.1.1.1`) and `k8s.internal` at the API LoadBalancer (`10.1.1.30`).
+
 Keep the DHCP range clear of the
 [Cilium pool](../kubernetes/apps/kube-system/cilium/app/networking.yaml).
 LoadBalancer addresses are only announced to the gateway over
@@ -41,10 +44,11 @@ it. The cluster needs these policies.
 | Servers          | Hue Bridge, port 443               | Home Assistant                             |
 | Servers          | Roborock vacuum, port 58867        | Home Assistant                             |
 | Servers          | Adax heater, port 80               | Home Assistant                             |
-| TV on IoT        | `envoy-external` `10.1.1.101`, 443 | Silo and other apps                        |
+| NVIDIA Shield    | `envoy-external` `10.1.1.101`, 443 | Silo and other apps                        |
 
-The three IoT device policies match by IP address, so each device needs a fixed IP
-in UniFi. When Home Assistant gains another local integration on the IoT network,
+The Shield policy matches the IoT client by MAC address. The three Home Assistant
+policies match by IP, so each device needs a fixed address in UniFi.
+When Home Assistant gains another local integration on the IoT network,
 reserve the device's address and add a policy for it. A missing policy shows up as
 a timeout from the pod while the same request works from a trusted computer.
 
