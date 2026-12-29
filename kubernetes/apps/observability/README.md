@@ -91,10 +91,16 @@ interfaces, plus stalled or dropped Talos log delivery.
 
 ## NAS and LAN checks
 
-In Grafana Explore, check `node_zfs_zpool_state{instance="tank.internal:9100",state="online"}`.
-Expect a value of 1 for each of `boot-pool`, `cauldron` and `tank`. Update
-[`ZfsPoolMetricsMissing`](victoria-metrics/app/prometheusrule.yaml) when changing
-the pool inventory. The exporter reports dataset filesystem sizes, which
+After replacing the NAS, verify both [exporters](victoria-metrics/app/scrapeconfig.yaml)
+in Grafana Explore using `prometheus`.
+
+- smartctl-exporter — `smartctl_device_smart_status{instance="tank.internal:9633"}`
+  should return data for each monitored disk.
+- node-exporter — `node_zfs_zpool_state{instance="tank.internal:9100",state="online"}`
+  should return 1 for each of `boot-pool`, `cauldron` and `tank`.
+
+Update [`ZfsPoolMetricsMissing`](victoria-metrics/app/prometheusrule.yaml) when
+changing the pool inventory. Node-exporter reports dataset filesystem sizes, which
 do not measure total pool capacity.
 
 `NasBootPoolLowSpace` warns when the boot pool has less than 15 GiB free. Remove
