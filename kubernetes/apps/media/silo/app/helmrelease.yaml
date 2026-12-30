@@ -21,12 +21,8 @@ spec:
         containers:
           app:
             image:
-              # Omnibus image (only one published). Running the binary directly
-              # skips s6 /init and the bundled Postgres/Redis/Meilisearch, which
-              # is the documented way to run Silo as non-root.
-              repository: ghcr.io/silo-server/silo-server
-              tag: 0.24.0@sha256:e71b812e97f5cea227841afe4398e812b8e3a330486ce44e4ce0efcd67fc82d8
-            command: ["silo"]
+              repository: ghcr.io/home-operations/silo-server
+              tag: 0.24.0@sha256:090be81420a0de789a850516dc02b82a8158f859ec8ddfd4778f782ca81ff67a
             env:
               TZ: Europe/Oslo
               PORT: "8080"
@@ -45,12 +41,10 @@ spec:
                     key: uri
               # Silo's built-in restore runs FLUSHDB on the selected database.
               REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379/1
-              POSTGRES_TUNE: "off"
               SILO_NET_TCP_CONGESTION: "off"
               SILO_NET_TCP_SEND_BUFFER: "off"
               SILO_HW_DEVICE: /dev/dri/renderD128
-              # CNPG (barman) backs up the database and kopiur the PVC; the bundled
-              # pg_dump 18 also refuses to dump our PostgreSQL 19 cluster
+              # CNPG (barman) backs up the database and kopiur backs up the PVC.
               SILO_BACKUP_ENABLED: "false"
               SILO_AUDIOBOOKSHELF_ENABLED: "false"
               # mDNS from the pod network never reaches the LAN
@@ -137,12 +131,11 @@ spec:
               - identifier: app
                 port: *port
     persistence:
-      # The image symlinks /var/lib/silo -> /config/silo; without /init nothing
-      # creates the target, so the PVC is mounted there directly
+      # The image symlinks /var/lib/silo to /config.
       config:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:
-          - path: /config/silo
+          - path: /config
       media:
         type: nfs
         server: tank.internal
