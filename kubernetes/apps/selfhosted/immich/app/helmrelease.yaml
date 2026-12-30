@@ -36,6 +36,7 @@ spec:
                     name: immich-postgres-app
                     key: uri
               REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
+              REDIS_DBINDEX: "3"
               IMMICH_TELEMETRY_INCLUDE: api,job
               IMMICH_CONFIG_OAUTH_ENABLED: "true"
               IMMICH_CONFIG_OAUTH_ISSUER_URL: https://id.rodent.cc/.well-known/openid-configuration
