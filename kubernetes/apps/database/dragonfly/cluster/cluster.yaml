@@ -13,6 +13,11 @@ spec:
         resourceFieldRef:
           resource: limits.memory
           divisor: 1Mi
+  # Keep DB 0 unallocated for clients using defaults. Give each app its own
+  # database so FLUSHDB (e.g. during a Silo restore) only clears that app's keys.
+  # DB 1: Silo
+  # DB 2: Paperless
+  # DB 3: Immich
   args:
     - --dbfilename=dump
     - --maxmemory=$(MAX_MEMORY)Mi
