@@ -31,6 +31,7 @@ spec:
               TZ: Europe/Oslo
               PORT: "8080"
               JF_PORT: "8096"
+              SILO_METRICS_LISTEN: 0.0.0.0:9090
               SILO_PUBLIC_URL: https://silo.rodent.cc
               SECRET_KEY:
                 valueFrom:
@@ -118,6 +119,12 @@ spec:
             port: *port
           jellyfin:
             port: 8096
+          metrics:
+            port: 9090
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: metrics
     route:
       app:
         hostnames:
