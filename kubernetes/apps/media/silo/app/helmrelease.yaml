@@ -42,9 +42,9 @@ spec:
                   secretKeyRef:
                     name: silo-postgres-app
                     key: uri
-              REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379
+              # Silo's built-in restore runs FLUSHDB on the selected database.
+              REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379/1
               POSTGRES_TUNE: "off"
-              SILO_PLUGIN_CACHE_DIR: /var/lib/silo/plugins
               SILO_NET_TCP_CONGESTION: "off"
               SILO_NET_TCP_SEND_BUFFER: "off"
               SILO_HW_DEVICE: /dev/dri/renderD128
@@ -56,7 +56,7 @@ spec:
               SILO_LAN_DISCOVERY: "false"
               SILO_LOG_LEVEL: info
             probes:
-              liveness: &probe
+              liveness:
                 enabled: true
                 custom: true
                 spec:
@@ -66,7 +66,16 @@ spec:
                   periodSeconds: 15
                   timeoutSeconds: 5
                   failureThreshold: 3
-              readiness: *probe
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/ready
+                    port: *port
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 3
               startup:
                 enabled: true
                 custom: true
