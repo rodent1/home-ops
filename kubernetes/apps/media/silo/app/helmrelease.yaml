@@ -44,8 +44,6 @@ spec:
               SILO_NET_TCP_CONGESTION: "off"
               SILO_NET_TCP_SEND_BUFFER: "off"
               SILO_HW_DEVICE: /dev/dri/renderD128
-              # Silo checks the resolved artwork path against the identity stored in PostgreSQL.
-              SILO_ARTWORK_PATH: &artwork /config/silo/artwork
               # CNPG (barman) backs up the database and kopiur backs up the PVC.
               SILO_BACKUP_ENABLED: "false"
               SILO_AUDIOBOOKSHELF_ENABLED: "false"
@@ -138,8 +136,6 @@ spec:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:
           - path: /config
-          - path: *artwork
-            subPath: artwork
       media:
         type: nfs
         server: tank.internal
