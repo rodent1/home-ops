@@ -89,6 +89,29 @@ Grafana dashboards for historical flow, drop, TCP and ICMP metrics.
 VMAlert rules cover receive errors and link changes on physical
 interfaces, plus stalled or dropped Talos log delivery.
 
+## Rack UPS
+
+TrueNAS runs NUT as the primary for the USB-connected Eaton 5E 1100i.
+Use the `usbhid-ups` driver, port `auto`, identifier `eaton` and start the
+UPS service automatically. TrueNAS shuts down on the UPS low-battery signal.
+UPS output power-off is disabled. The Talos nodes have no shutdown clients.
+
+Keep Remote Monitor off to avoid wildcard listeners. Add
+`LISTEN 10.1.1.15 3493` in the upsd auxiliary parameters alongside the
+generated loopback listeners. Hosts that can reach this port can read UPS
+status without credentials. Keep the primary password on TrueNAS.
+
+Verify `upsc eaton@localhost` on the NAS. The [exporter](nut-exporter/app/helmrelease.yaml)
+reads `eaton@tank.internal` every 15 seconds. In the
+[Rack UPS dashboard](https://grafana.rodent.cc/d/rack-ups), runtime is the
+UPS estimate in seconds at the current load. Compare it with measured shutdown
+time before relying on it for an outage.
+
+The [alerts](nut-exporter/app/prometheusrule.yaml) check battery operation,
+low battery, overload, battery replacement and missing status. They use the
+existing Pushover route with a one-minute group wait. Notifications depend
+on the cluster and internet connection staying up.
+
 ## NAS and LAN checks
 
 After replacing the NAS, verify both [exporters](victoria-metrics/app/scrapeconfig.yaml)
