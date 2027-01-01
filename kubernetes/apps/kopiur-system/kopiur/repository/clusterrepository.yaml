@@ -34,6 +34,11 @@ spec:
         jitter: 1h
   moverDefaults:
     cache:
+      # Snapshot-delete jobs only use this default, never a policy's cache. Without a
+      # persistent volume, each one downloads the repository index to a node's system disk.
+      capacity: 5Gi
+      mode: Persistent
+      storageClassName: ceph-block
       # Kopia's default budgets (5000 MiB each) never trigger cache sweeps. The
       # metadata budget applies twice: kopia caps the index-blobs cache at the same size.
       contentCacheSizeMb: 512
