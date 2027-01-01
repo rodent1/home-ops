@@ -28,3 +28,12 @@ spec:
       expr: |-
         has(status.readyInstances) && status.readyInstances == object.spec.instances &&
         has(status.conditions) && status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  silences:
+    # Node reboots trip alerts across the cluster. Keep the heartbeat and tuppr's own alerts.
+    - matchers:
+        - name: alertname
+          value: Watchdog
+          matchType: "!="
+        - name: alertgroup
+          value: tuppr.*
+          matchType: "!~"
