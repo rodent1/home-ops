@@ -1,0 +1,287 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: rack-ups
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  json: |
+    {
+      "uid": "rack-ups",
+      "title": "Rack UPS · Eaton 5E 1100i",
+      "tags": ["power", "truenas"],
+      "schemaVersion": 39,
+      "refresh": "15s",
+      "time": {"from": "now-6h", "to": "now"},
+      "panels": [
+        {"id": 11, "title": "Overview", "type": "row", "collapsed": false, "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}, "panels": []},
+        {
+          "id": 1,
+          "title": "Eaton 5E 1100i · tank.internal",
+          "type": "stat",
+          "gridPos": {"x": 0, "y": 1, "w": 24, "h": 5},
+          "fieldConfig": {
+            "defaults": {"color": {"mode": "fixed", "fixedColor": "#8AB8FF"}, "decimals": 0, "noValue": "—"},
+            "overrides": [
+              {
+                "matcher": {"id": "byFrameRefID", "options": "A"},
+                "properties": [
+                  {"id": "unit", "value": "none"},
+                  {"id": "mappings", "value": [{"type": "value", "options": {"0": {"text": "Offline", "color": "#F2495C"}, "1": {"text": "Online", "color": "#B877D9"}}}]}
+                ]
+              },
+              {
+                "matcher": {"id": "byFrameRefID", "options": "B"},
+                "properties": [
+                  {"id": "unit", "value": "percent"},
+                  {"id": "color", "value": {"mode": "thresholds"}},
+                  {
+                    "id": "thresholds",
+                    "value": {"mode": "absolute", "steps": [{"value": null, "color": "#F2495C"}, {"value": 20, "color": "#FFAA35"}, {"value": 50, "color": "#8AB8FF"}]}
+                  }
+                ]
+              },
+              {"matcher": {"id": "byFrameRefID", "options": "C"}, "properties": [{"id": "unit", "value": "dtdurations"}]},
+              {"matcher": {"id": "byFrameRefID", "options": "D"}, "properties": [{"id": "unit", "value": "watt"}]},
+              {
+                "matcher": {"id": "byFrameRefID", "options": "E"},
+                "properties": [
+                  {"id": "unit", "value": "percent"},
+                  {"id": "color", "value": {"mode": "thresholds"}},
+                  {
+                    "id": "thresholds",
+                    "value": {"mode": "absolute", "steps": [{"value": null, "color": "#8AB8FF"}, {"value": 80, "color": "#FFAA35"}, {"value": 95, "color": "#F2495C"}]}
+                  }
+                ]
+              },
+              {"matcher": {"id": "byFrameRefID", "options": "F"}, "properties": [{"id": "unit", "value": "volt"}]},
+              {"matcher": {"id": "byFrameRefID", "options": "G"}, "properties": [{"id": "unit", "value": "volt"}]},
+              {"matcher": {"id": "byFrameRefID", "options": "H"}, "properties": [{"id": "unit", "value": "hertz"}, {"id": "decimals", "value": 1}]}
+            ]
+          },
+          "options": {
+            "orientation": "vertical",
+            "textMode": "value_and_name",
+            "justifyMode": "center",
+            "colorMode": "background",
+            "graphMode": "none",
+            "wideLayout": false,
+            "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+          },
+          "targets": [
+            {"refId": "A", "expr": "network_ups_tools_ups_status{job=\"nut-exporter\",flag=\"OL\"}", "legendFormat": "Utility power", "instant": true, "range": false},
+            {"refId": "B", "expr": "network_ups_tools_battery_charge{job=\"nut-exporter\"}", "legendFormat": "Battery charge", "instant": true, "range": false},
+            {"refId": "C", "expr": "network_ups_tools_battery_runtime{job=\"nut-exporter\"}", "legendFormat": "Est. runtime", "instant": true, "range": false},
+            {"refId": "D", "expr": "network_ups_tools_ups_realpower{job=\"nut-exporter\"}", "legendFormat": "Real power", "instant": true, "range": false},
+            {"refId": "E", "expr": "network_ups_tools_ups_load{job=\"nut-exporter\"}", "legendFormat": "UPS load", "instant": true, "range": false},
+            {"refId": "F", "expr": "network_ups_tools_input_voltage{job=\"nut-exporter\"}", "legendFormat": "Input voltage", "instant": true, "range": false},
+            {"refId": "G", "expr": "network_ups_tools_output_voltage{job=\"nut-exporter\"}", "legendFormat": "Output voltage", "instant": true, "range": false},
+            {"refId": "H", "expr": "network_ups_tools_output_frequency{job=\"nut-exporter\"}", "legendFormat": "Frequency", "instant": true, "range": false}
+          ]
+        },
+        {"id": 12, "title": "UPS stats", "type": "row", "collapsed": false, "gridPos": {"x": 0, "y": 6, "w": 24, "h": 1}, "panels": []},
+        {
+          "id": 8,
+          "title": "Real power",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 7, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "watt",
+              "color": {"mode": "fixed", "fixedColor": "#F2956B"},
+              "custom": {
+                "axisLabel": "Watts",
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 42,
+                "gradientMode": "opacity",
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [{"refId": "A", "expr": "network_ups_tools_ups_realpower{job=\"nut-exporter\"}", "legendFormat": "UPS"}]
+        },
+        {
+          "id": 5,
+          "title": "UPS load",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 7, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {"mode": "fixed", "fixedColor": "#E5D983"},
+              "custom": {
+                "axisLabel": "Load",
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 38,
+                "gradientMode": "opacity",
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [{"refId": "A", "expr": "network_ups_tools_ups_load{job=\"nut-exporter\"}", "legendFormat": "Load"}]
+        },
+        {
+          "id": 7,
+          "title": "Voltage",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 15, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "volt",
+              "color": {"mode": "fixed", "fixedColor": "#73BF69"},
+              "custom": {
+                "axisLabel": "Volts",
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 4,
+                "gradientMode": "none",
+                "spanNulls": false
+              }
+            },
+            "overrides": [{"matcher": {"id": "byFrameRefID", "options": "B"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#F2D96B"}}]}]
+          },
+          "options": {"legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi", "sort": "desc"}},
+          "targets": [
+            {"refId": "A", "expr": "network_ups_tools_input_voltage{job=\"nut-exporter\"}", "legendFormat": "Input"},
+            {"refId": "B", "expr": "network_ups_tools_output_voltage{job=\"nut-exporter\"}", "legendFormat": "Output"}
+          ]
+        },
+        {
+          "id": 10,
+          "title": "Output frequency",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 15, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "hertz",
+              "color": {"mode": "fixed", "fixedColor": "#F2D96B"},
+              "custom": {
+                "axisLabel": "Hertz",
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 5,
+                "gradientMode": "none",
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [{"refId": "A", "expr": "network_ups_tools_output_frequency{job=\"nut-exporter\"}", "legendFormat": "Frequency"}]
+        },
+        {"id": 13, "title": "Battery and events", "type": "row", "collapsed": false, "gridPos": {"x": 0, "y": 23, "w": 24, "h": 1}, "panels": []},
+        {
+          "id": 14,
+          "title": "Battery charge",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 24, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "color": {"mode": "fixed", "fixedColor": "#8AB8FF"},
+              "custom": {
+                "axisLabel": "Charge",
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 32,
+                "gradientMode": "opacity",
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [{"refId": "A", "expr": "network_ups_tools_battery_charge{job=\"nut-exporter\"}", "legendFormat": "Battery"}]
+        },
+        {
+          "id": 6,
+          "title": "Estimated runtime",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 24, "w": 12, "h": 8},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "color": {"mode": "fixed", "fixedColor": "#B877D9"},
+              "custom": {
+                "axisLabel": "Runtime",
+                "drawStyle": "line",
+                "lineInterpolation": "smooth",
+                "lineWidth": 2,
+                "showPoints": "never",
+                "fillOpacity": 32,
+                "gradientMode": "opacity",
+                "spanNulls": false
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {"showLegend": true, "displayMode": "list", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"]},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [{"refId": "A", "expr": "network_ups_tools_battery_runtime{job=\"nut-exporter\"}", "legendFormat": "Runtime"}]
+        },
+        {
+          "id": 9,
+          "title": "Power events",
+          "type": "state-timeline",
+          "gridPos": {"x": 0, "y": 32, "w": 24, "h": 5},
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [{"value": null, "color": "#475569"}, {"value": 1, "color": "#FFAA35"}]},
+              "mappings": [{"type": "value", "options": {"0": {"text": "Inactive"}, "1": {"text": "Active"}}}],
+              "custom": {"fillOpacity": 85, "lineWidth": 0, "spanNulls": false}
+            },
+            "overrides": [
+              {
+                "matcher": {"id": "byFrameRefID", "options": "B"},
+                "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": [{"value": null, "color": "#475569"}, {"value": 1, "color": "#F2495C"}]}}]
+              },
+              {
+                "matcher": {"id": "byFrameRefID", "options": "C"},
+                "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": [{"value": null, "color": "#475569"}, {"value": 1, "color": "#F2495C"}]}}]
+              }
+            ]
+          },
+          "options": {"mergeValues": true, "rowHeight": 0.76, "showValue": "never", "legend": {"showLegend": false}, "tooltip": {"mode": "multi"}},
+          "targets": [
+            {"refId": "A", "expr": "network_ups_tools_ups_status{job=\"nut-exporter\",flag=\"OB\"}", "legendFormat": "On battery"},
+            {"refId": "B", "expr": "network_ups_tools_ups_status{job=\"nut-exporter\",flag=\"LB\"}", "legendFormat": "Low battery"},
+            {"refId": "C", "expr": "network_ups_tools_ups_status{job=\"nut-exporter\",flag=\"OVER\"}", "legendFormat": "Overload"}
+          ]
+        }
+      ]
+    }

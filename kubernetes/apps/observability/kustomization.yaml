@@ -13,6 +13,7 @@ resources:
   - ./gatus-sidecar/ks.yaml
   - ./grafana/ks.yaml
   - ./kromgo/ks.yaml
+  - ./nut-exporter/ks.yaml
   - ./prometheus-adapter/ks.yaml
   - ./prometheus-operator-crds/ks.yaml
   - ./silence-operator/ks.yaml

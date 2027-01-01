@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nut-exporter-rules
+spec:
+  groups:
+    - name: nut-exporter.rules
+      interval: 15s
+      rules:
+        - alert: UPSOnBattery
+          expr: network_ups_tools_ups_status{job="nut-exporter",flag="OB"} == 1
+          annotations:
+            summary: Eaton 5E is powering the rack from battery
+          labels:
+            severity: critical
+
+        - alert: UPSLowBattery
+          expr: network_ups_tools_ups_status{job="nut-exporter",flag="LB"} == 1
+          annotations:
+            summary: Eaton 5E reports low battery and TrueNAS may shut down
+          labels:
+            severity: critical
+
+        - alert: UPSOverloaded
+          expr: network_ups_tools_ups_status{job="nut-exporter",flag="OVER"} == 1
+          annotations:
+            summary: Eaton 5E reports an overload
+          labels:
+            severity: critical
+
+        - alert: UPSReplaceBattery
+          expr: network_ups_tools_ups_status{job="nut-exporter",flag="RB"} == 1
+          for: 5m
+          annotations:
+            summary: Eaton 5E requests a battery replacement
+          labels:
+            severity: warning
+
+        - alert: UPSTelemetryMissing
+          expr: absent_over_time(network_ups_tools_ups_status{job="nut-exporter",flag="OL"}[2m])
+          annotations:
+            summary: No Eaton 5E status received from TrueNAS for two minutes
+          labels:
+            severity: critical
