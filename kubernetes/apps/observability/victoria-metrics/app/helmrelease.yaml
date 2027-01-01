@@ -231,6 +231,34 @@ spec:
       vmScrape:
         spec:
           jobLabel: jobLabel
+    kubelet:
+      vmScrape:
+        spec:
+          # Replaces the chart's rules, which also copy every node label onto each series.
+          relabelConfigs:
+            - sourceLabels: [__metrics_path__]
+              targetLabel: metrics_path
+            - targetLabel: job
+              replacement: kubelet
+    kubeApiServer:
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              metricRelabelConfigs:
+                # Thin out the latency buckets. The bundled SLO rules need le 1, 5, 30 and +Inf.
+                - action: drop
+                  regex: apiserver_request(_sli|_slo)?_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+                  sourceLabels: [__name__, le]
+                # No rule or dashboard uses these histograms.
+                - action: drop
+                  regex: (apiserver_request_body_size_bytes|apiserver_response_sizes|apiserver_storage_list_duration_seconds|apiserver_watch_cache_initialization_duration_seconds|apiserver_watch_cache_read_wait_seconds|apiserver_watch_events_dispatch_duration_seconds|apiserver_watch_events_sizes|apiserver_watch_list_duration_seconds|etcd_request_duration_seconds)_(bucket|count|sum)
+                  sourceLabels: [__name__]
+              port: https
+              scheme: https
+              tlsConfig:
+                caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                serverName: kubernetes
     kubeControllerManager:
       vmScrape:
         spec:
