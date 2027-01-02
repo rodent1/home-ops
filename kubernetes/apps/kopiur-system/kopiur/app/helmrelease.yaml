@@ -11,7 +11,7 @@ spec:
       interval: 15m
       url: oci://ghcr.io/home-operations/charts/kopiur
       ref:
-        tag: 0.11.7
+        tag: 0.11.8
   interval: 1h
   values:
     features:
