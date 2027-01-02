@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sirkirby/unifi-network-mcp
-              tag: 0.67.1@sha256:5c5ec9d0bd618105416219d0c758d98b60fc780a58a27b1270be46be12ba8a7c
+              tag: 0.67.2@sha256:91c4896adba15cecdf15965ae66afaa9b910bfdac0bed01534ece03e0ee0cf1b
             env:
               TZ: Europe/Oslo
               UNIFI_NETWORK_HOST: unifi.internal
